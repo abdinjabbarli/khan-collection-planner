@@ -48,6 +48,7 @@ enabled) and in Chrome and Safari on the owner's phone, so the checks below were
 | Agent Console | Signed-out visitor (incognito) | `/console` showed only the sign-in gate, with no chat or approval controls |
 | Agent Console | **Server-side authorization, non-admin** | signed in with a second, non-admin account in Firefox and opened `/console` with the Network panel open: `GET /.netlify/functions/agents` returned **HTTP 403** (owner has a screenshot) |
 | Agent Console | **Replayed approval refused** | as super admin, `POST /.netlify/functions/agent-approve` returned 200 and created commit `752aa5d`; resending the same request with Firefox's **Resend** returned **HTTP 409**. The response body was not checked, so the specific error code is not recorded. Claude confirmed in git that `752aa5d` changes only `src/content/welcome.json` (proposal `0ae32608-1dd5-4431-b163-0f60cfdf9154`) and that no second Console commit followed it |
+| Agent Console | Status panel (super admin) | showed sign-in/role checks, Anthropic and GitHub as configured, and Netlify Blobs as available (owner has a screenshot). This confirms the displayed configuration status, not the health of each service |
 | PWA | Installation (iPhone, Safari) | added the production site to the Home Screen; opening the icon launched it in a standalone window without the browser address bar |
 | PWA | Offline fallback (iPhone) | after loading online, turned off Wi-Fi and mobile data, fully closed the app and reopened it from the icon: the "You are offline" page appeared; internet access was then restored |
 | Security | Search Console | ownership verified (HTML meta tag); Security issues: Deceptive pages, sample URLs N/A |
@@ -68,20 +69,24 @@ What these show, and what they do not:
 
 ## 3. Remaining essential checks (not yet reported, in desktop Firefox on production)
 
-1. **Email account.** An earlier signup's confirmation email did not arrive (owner's report). Findings on 2026-12-14
-   (Claude cannot reach the Supabase project or its dashboard; the project host is blocked from this session):
-   - The connected mailbox received one Supabase Auth email ("Reset your password", 2026-12-14 20:18 UTC) from
-     `noreply@mail.app.supabase.io`, Supabase's built-in sender. No "Confirm your signup" email in the last 30 days.
-     A built-in sender suggests custom SMTP was **not** configured at that time; confirm in the dashboard.
-   - Supabase docs (fetched 2026-12-14): the built-in service sends only to email addresses of the organisation's team
-     members (others fail with `email_address_not_authorized`) and at most 2 emails per hour.
-   - Owner to check before retrying: Authentication > Emails > SMTP settings (custom SMTP on or off); Authentication >
-     Users (is the test address already there, unconfirmed or as an existing Google user?); auth logs for
-     `email_address_not_authorized` or `over_email_send_rate_limit`; organisation Team page (which addresses are members).
-   Then sign up with an eligible address that is not the admin account, confirm, sign in, sign out, reset the password
-   from the emailed link in the same browser, and sign in with the new password.
+1. **Email account — unverified and currently blocked.** Email sign-up, confirmation, sign-in and password recovery
+   have **not** been verified on production. Owner's Supabase dashboard findings (2026-12-14):
+   - Custom SMTP: **not configured.** It was off; the owner toggled it on to look, found the fields empty with no
+     credentials, and is leaving it off. Treat it as unconfigured.
+   - The organisation Team page lists only the admin account.
+   - The second test account (a Gmail address) already exists in Authentication > Users with Google as its provider,
+     and is not an organisation member.
 
-Not reported, minor: whether the Console status panel listed every dependency as configured.
+   With the built-in sender, mail goes only to organisation members (Supabase docs, fetched 2026-12-14), and the owner
+   has decided not to grant organisation access for testing and not to use or change the admin account. So **no eligible
+   test address exists under the current setup**: the missing confirmation email is explained by configuration, not
+   shown to be an app defect. Earlier evidence: the admin mailbox received one Supabase "Reset your password" email
+   (2026-12-14 20:18 UTC) from the built-in sender. That shows a recovery email was sent; the reset itself was not
+   reported as completed.
+
+   To unblock it later (owner's choice): configure custom SMTP with a real provider. Then sign up with an address that
+   has no existing account, confirm it, sign in, sign out, reset the password from the emailed link in the same browser,
+   and sign in with the new password.
 
 Optional, not essential: product edit/delete, collection delete, demo data. These erase data, so leave them out unless
 needed for the presentation.
