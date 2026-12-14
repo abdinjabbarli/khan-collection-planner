@@ -62,8 +62,8 @@ no page navigates to another site except the user-initiated Google sign-in.
 
 ### Checks that need the owner's Netlify dashboard (not visible to this session)
 
-1. Project configuration > Build & deploy > Post processing > **Snippet injection**: must be empty. If anything is
-   there, remove it and record what it was. This is the one way content could reach production pages without git.
+1. **Snippet injection** — **done by the owner, 2026-12-14:** Netlify > Developer settings > Snippet injection shows no
+   configured snippets (only "Add snippet"). User-performed dashboard check; not observed by Claude.
 2. Deploys: older **production deploy permalinks** (`<deploy-id>--timely-sunflower-ea28d3.netlify.app`) stay reachable and
    serve the earlier sign-in pages. Check whether they are publicly reachable; consider deleting old deploys after the
    fix is live.
@@ -148,28 +148,43 @@ Sources fetched 2026-12-14: support.google.com/webmasters/answer/9044101 (Securi
    an unfixed site lengthens later reviews. Reviews can take days to weeks.
 6. Record the outcome here, with dates.
 
-## Draft security-review request (owner submits after the second fix is deployed and the dashboard checks are done)
+## User-performed dashboard checks
 
-> Site: https://timely-sunflower-ea28d3.netlify.app/ — reported issue: Deceptive pages (no sample URLs).
+| Date | Check | Result | Performed by |
+|---|---|---|---|
+| 2026-12-14 | Search Console ownership (URL-prefix, HTML meta tag) | verified | owner |
+| 2026-12-14 | Search Console Security issues | Deceptive pages; sample URLs: N/A | owner |
+| 2026-12-14 | Netlify > Developer settings > Snippet injection | no configured snippets (only "Add snippet") | owner |
+
+Not yet reported: old production deploy permalinks, team members and audit log, domains, build hooks (list above).
+
+## Security-review request (final text)
+
+Submit only after commit `1151e0d` is merged and its production deploy is live; replace the one bracketed deploy id. The
+text claims nothing about live pages that was not checked, and does not call the detection a false positive.
+
+> **Issue:** Deceptive pages. **Sample URLs:** none were listed (N/A).
 >
-> This is KHAN Collection Planner, a student final project for planning clothing collections. It has optional accounts
-> (Google sign-in through Supabase, or an email/password account held by Supabase) and stores planner data in the
-> browser.
+> **Site:** KHAN Collection Planner, a student final project for planning clothing collections. Accounts are optional:
+> Google sign-in through Supabase, or an email-and-password account held by Supabase. Planner data stays in the
+> visitor's browser.
 >
-> What we reviewed: the source and production build of every public route (/, /account, /reset-password, /privacy,
-> /how-it-works, /resources, /console), the git history, dependencies, service worker, redirect and header rules, and
-> the Netlify deploy record. We found no injected or third-party scripts, no off-site redirects, no downloads, and no
-> form that sends credentials anywhere except our own Supabase project (enforced by our Content-Security-Policy).
-> [Owner: add "Netlify snippet injection was empty" only after checking it.]
+> **What we audited.** Because no sample URLs were listed, we reviewed every public route (/, /account,
+> /reset-password, /privacy, /how-it-works, /resources, /console) in the deployed source and a production build: the git
+> history, dependencies, service worker, redirect and header rules, and the Netlify deploy record. We found no injected
+> or third-party scripts, no redirects to other sites, no downloads, and no form that sends credentials anywhere except
+> our own Supabase project; our Content-Security-Policy allows connections only to this site, that Supabase project and
+> a colour API. Netlify snippet injection has no configured snippets.
 >
-> What we changed, because our sign-in pages could have been read as a Google or third-party login:
-> - Sign-in, sign-up and password-reset pages now carry the full product name.
-> - The email/password form states that it is not a Google sign-in and must never receive a Google password. It names
->   the exact host that receives credentials.
-> - Every page says what the project is and that it is not affiliated with any other organisation named Khan.
+> **What we changed.** We concluded our sign-in pages could be read as a Google or third-party login, so we changed them:
+> - Sign-in, sign-up and password-reset pages now use the full product name, "KHAN Collection Planner".
+> - The email-and-password form states that it is not a Google sign-in and must never receive a Google password, names
+>   the exact host that receives the credentials, and the "Continue with Google" option is described as opening
+>   Google's own sign-in page.
+> - Every page states what the project is and that it is not affiliated with any other organisation named Khan.
 >
-> Deployed in commit [SHA], Netlify deploy [ID], on [date]. We could not reproduce the warning's cause from the sample
-> list because none was provided. If specific pages are still a concern, we would appreciate example URLs.
+> These changes are live in commit 1151e0d, Netlify deploy [DEPLOY ID]. If specific pages remain a concern, example URLs
+> would help us fix them.
 
 ## Limits of this investigation
 
