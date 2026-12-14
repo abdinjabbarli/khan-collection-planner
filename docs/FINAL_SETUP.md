@@ -1,0 +1,83 @@
+# Final-project external setup (Agent Console, email auth, super_admin)
+
+Status: written 2026-12-14. Each step below is done by a person in a dashboard. This file does not
+claim any step is complete. Never paste a key or token into chat, an issue, or a commit.
+
+## 1. Supabase SQL (run once, in order)
+
+1. SQL Editor of project `scosqqqfvdyloqlaodpm`: confirm `20261107000000_create_profiles.sql` was
+   already applied (`profiles` table exists).
+2. Paste and run `supabase/migrations/20261214000000_super_admin_and_agent_quota.sql`.
+   It is idempotent and only *adds*: `profiles.role` (default `user`), a guard trigger, the
+   `is_super_admin()` helper, the `agent_request_log` table and the `consume_agent_quota()` function.
+   Existing profile values are unchanged.
+3. Promote exactly one account (replace the email; run as its own statement):
+
+   ```sql
+   update public.profiles set role = 'super_admin'
+    where id = (select id from auth.users where email = 'YOUR-ADMIN-EMAIL' limit 1);
+   select id, role from public.profiles where role = 'super_admin';  -- expect one row
+   ```
+
+The account must have signed in at least once (so it has a `profiles` row).
+`role` cannot be changed through the website or API by anyone, including a super_admin.
+
+## 2. Supabase email/password authentication
+
+Authentication > Sign In / Providers > **Email**: enabled. Choose whether "Confirm email" is on
+(recommended on; then a new account must click the emailed link before signing in).
+
+Email delivery: Supabase's built-in email service is meant for testing. It only delivers to
+addresses of your Supabase organization's team members and has a very low hourly limit. For real
+users configure **Authentication > Emails > SMTP settings** with your own provider (for example
+Resend, Postmark, SES). Until then, test sign-up and recovery only with a team-member address.
+
+URL Configuration: the existing redirect allow-list `https://timely-sunflower-ea28d3.netlify.app/**`
+already covers the recovery page `/reset-password`. Keep `http://localhost:5173/**` for local dev.
+
+Google sign-in is unchanged; do not edit the Google provider.
+
+## 3. Anthropic API (billing is separate from Claude.ai subscriptions)
+
+console.anthropic.com > Billing: add credit and set a low monthly spend limit.
+API Keys: create a key for this project only. Put it only in Netlify (step 5).
+
+Models used by the Console (verified 2026-12-14 against the Claude API model list):
+`claude-opus-5-5`, `claude-sonnet-5-5`, `claude-haiku-5-5`, chosen per agent (see
+`docs/agent-brains.md`). Requests are bounded (see `netlify/functions/lib/limits.ts`).
+
+## 4. GitHub fine-grained personal access token
+
+github.com > Settings > Developer settings > Fine-grained tokens > Generate:
+- Repository access: **only** `abdinjabbarli/khan-collection-planner`
+- Permissions: **Contents: Read and write** (Metadata: read is added automatically). Nothing else.
+- Expiration: 7 days.
+
+If `main` has branch protection that requires pull requests, the Console's direct commit will be
+rejected (the Console then reports the GitHub error; it does not work around it).
+
+## 5. Netlify environment variables
+
+Site configuration > Environment variables. Scope **Functions** only. Mark the two secrets as
+"Contains secret values". Do not prefix any of these with `VITE_` (that would ship them to browsers).
+
+| Name | Value | Secret |
+| --- | --- | --- |
+| `ANTHROPIC_API_KEY` | key from step 3 | yes |
+| `AGENT_GITHUB_TOKEN` | token from step 4 | yes |
+| `GITHUB_REPO` | `abdinjabbarli/khan-collection-planner` | no |
+| `GITHUB_BRANCH` | `main` | no |
+| `SUPABASE_URL` | `https://scosqqqfvdyloqlaodpm.supabase.co` | no |
+| `SUPABASE_PUBLISHABLE_KEY` | the same publishable key as `VITE_SUPABASE_PUBLISHABLE_KEY` | no |
+
+Keep the existing `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` for the frontend.
+No Supabase service-role/secret key is needed: functions act with the signed-in user's own token.
+
+Netlify Blobs (used to store pending proposals server-side) needs no setup on a Netlify site.
+
+After changing variables: Deploys > Trigger deploy > Clear cache and deploy site.
+
+## 6. Check
+
+Signed in as the promoted account, open `/console`. The status panel lists which server
+dependencies are configured (names only, never values). Anything missing shows as unavailable.
