@@ -61,10 +61,12 @@ What these show, and what they do not:
 
 ## 3. Remaining essential checks (not yet reported, in desktop Firefox on production)
 
-1. **Replayed approval refused, and the status panel.** As the super admin, open `/console`: the status panel should
-   list every dependency as configured. Propose a welcome-message change, approve it once, then approve the same
-   proposal again. Expected: the second approval is refused (409, already used). This creates one more commit to `main`
-   and a redeploy.
+1. **Replayed approval refused, and the status panel.** As the super admin, open `/console` with the Network panel open:
+   the status panel should list every dependency as configured. Propose a welcome-message change, tick the review box
+   and click **Approve and commit** once (one more commit to `main` and a redeploy). The Console then clears the
+   proposal, so replay from the Network panel: right-click the `POST agent-approve` request, choose **Resend**.
+   Expected: **HTTP 409** with body `"error":"already_used"` and "This proposal is committed and cannot be approved
+   again." No second commit appears on `main`.
 2. **Email account.** Create an account with an email address. Built-in Supabase email delivers only to members of the
    Supabase organisation, so use such an address. Confirm it from the email, sign in, sign out. Then use "Forgot
    password": open the link in the same browser, set a new password, and sign in with it.
