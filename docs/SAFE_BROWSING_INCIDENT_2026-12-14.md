@@ -156,15 +156,33 @@ Sources fetched 2026-12-14: support.google.com/webmasters/answer/9044101 (Securi
 | 2026-12-14 | Search Console Security issues | Deceptive pages; sample URLs: N/A | owner |
 | 2026-12-14 | Netlify > Developer settings > Snippet injection | no configured snippets (only "Add snippet") | owner |
 | 2026-12-14 | After PR #11 deployed: Chrome warning | **still shown** | owner |
-| 2026-12-14 | Search Console review | **not submitted** ("Request review" still offered; submission not confirmed) | owner |
+| 2026-12-14 | Search Console review | **submission unconfirmed**: the owner entered the review text; whether submission succeeded is not established ("Request review" still shown) | owner |
 
 Deploy record (Netlify API, read by Claude): PR #11 merged as `3eef8dc` (contains `1151e0d` and `54cc9e8`); production
 deploy `6b205422f05506a4b76ef54b`, published 2026-12-14 20:40 UTC; 2 redirect rules, 4 header rules, 4 functions, no
 edge functions, no build plugins, secret scan 0 matches. Claude has not loaded the live pages.
 
-**Status: unresolved.** The warning remains until Google reviews the site; no review has been confirmed as submitted.
+**Status: unresolved.** The warning remains until Google reviews the site; review submission is unconfirmed. Do not submit another request.
 
-Not yet reported: old production deploy permalinks, team members and audit log, domains, build hooks (list above).
+Not yet reported, with steps (paths checked against docs.netlify.com on 2026-12-14; record each result here):
+
+1. **Build hooks.** Netlify > project `timely-sunflower-ea28d3` > Project configuration > Developer settings > Continuous
+   deployment > **Build hooks**. Expected: none, or only hooks you created. For any unknown hook, note its name and branch,
+   then delete it. Also check the **Deploys** list: deploys started by a hook show the hook's name in the deploy message.
+2. **Team members and audit log.** Select the team > Team settings > **Members**: only people you expect, with the expected
+   roles. Then Team settings > **Audit log** (Pro and Enterprise plans only): review 2026-12-14 for changes you did not
+   make (settings, members, environment variables, snippets, domains). If the plan does not offer it, record "not
+   available on plan".
+3. **Domains.** Project configuration > **Domain management** > Production domains: expected only
+   `timely-sunflower-ea28d3.netlify.app`, with no custom domain or domain alias you did not add. Also check Branch
+   subdomains, if listed: none expected.
+4. **Old production deploys.** Project > **Deploys**: the earlier production deploys from 2026-12-14 (for example
+   `6b204b812a0dc8ae3cf3eebb` and `6b20525011181870071f21f8`) remain reachable at
+   `<deploy-id>--timely-sunflower-ea28d3.netlify.app` and still serve the older sign-in wording. Open one in a private
+   window to see whether it is public. Deleting a deploy makes its permalink return 404 (do not delete the published
+   one, `6b205422f05506a4b76ef54b`). Netlify deletes deploys automatically after 30 days (90 on paid plans).
+
+Do not submit another review request while these are open; the earlier submission's outcome is unconfirmed.
 
 ## Security-review request (final text)
 
