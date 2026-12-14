@@ -14,33 +14,40 @@ only with evidence you observed (commit SHA, URL, screenshot, timestamp). Do not
 | Console handler rules | 401/403 on all four endpoints, 503 when unconfigured, schema rejection, user binding, replay, concurrent approval, expiry, stale sha, role revoked at approval, target change, tampered record, delimiter escaping | unit tests with fakes |
 | Production build in Chromium (`vite preview`) | all 7 routes render; SW installs and controls; caches contain only `/offline.html`, icons and hashed `/assets/*`; after a function call with `Authorization` and a `/?code=` navigation **no** private entry was cached; offline navigation shows "You are offline"; no console errors | local browser |
 | Account page with public Supabase config | sign-in / create / forgot forms render; header shows Google + "Use email instead" | local browser (no network to Supabase) |
-
 | Pre-merge reviews (Rafe: security, Tess: QA), run as the project's own agents | no blockers; findings resolved as listed in `architecture-discussions.md` | static review + local browser |
 
-## Not verified yet (needs external setup and the live site)
+## Live checks performed by the user (2026-12-14)
 
-- Password change restricted to recovery links: implemented, no automated test (needs a recovery session).
+Reported by the site owner after merging branch `claude/vigilant-ramanujan-02ntpf` (abdinjabbarli/khan-collection-planner#9)
+and deploying. Performed by a person on the live site, not by Claude; recorded here as reported.
 
-- Supabase migration on the real project, super_admin promotion, and `/console` loading for that account.
-- Email sign-up / confirmation / sign-in / recovery email delivery (depends on SMTP — see `FINAL_SETUP.md` §2).
-- Google sign-in still working after deploy (code path unchanged; re-test once).
-- Anthropic chat and proposal with the real key and billing.
-- GitHub commit with the real fine-grained token; Netlify Blobs on the deployed site.
-- PWA install prompt and offline fallback on the deployed HTTPS origin.
-- This session's network could not reach `timely-sunflower-ea28d3.netlify.app` (proxy refused the host).
-
-## Live evidence (fill in during the demo)
-
-| Step | Observed result | Evidence |
+| Check | Observed result | Evidence |
 |---|---|---|
-| Non-admin account opens `/console` | | |
-| Super admin opens `/console`, status panel all configured | | |
-| Chat reply from an agent | | |
-| Proposal diff shown for `src/content/welcome.json` | | |
-| Approval commit | | commit SHA / URL |
-| Netlify deploy finished; new welcome text on live home page | | deploy id, screenshot |
-| Replaying the same approval is refused (409) | | |
-| Installed PWA / offline page on live site | | |
+| Supabase migration + promotion | final migration ran in the Supabase SQL Editor; the verification query returns exactly one `super_admin`, the owner's account | user report |
+| Netlify variables | all six server variables saved; existing `VITE_SUPABASE_*` kept | user report (values not seen) |
+| Live Anthropic chat | chat with Wren (`ux-designer`) in `/console` returned a relevant response | user report |
+| Approval commit | an approved welcome-message proposal committed to `main` | commit `ed8f652` (message cites proposal `ec79df27-47db-4f49-8ccf-b61ba09cb6bd`; changes only `src/content/welcome.json`) |
+| Netlify redeploy | the site redeployed and the updated welcome message appeared on the live homepage | user report |
+| Signed-out visitor, incognito | `/console` showed only the sign-in gate; no agent chat or approval controls | user report |
+
+What these show, and what they do not:
+- The admin path works end to end: Supabase JWT check, `super_admin` re-check, quota, Anthropic, Netlify Blobs proposal
+  storage and the GitHub contents API all succeeded for the super admin (the commit could not exist otherwise).
+- The signed-out check shows the **UI gate** only. It is not proof of server-side authorization. The server-side refusals
+  (401 without a token, 403 for a signed-in non-admin, replayed approval refused) are covered by unit tests with fakes
+  and have **not** been checked against the live functions.
+
+## Not verified yet
+
+- A signed-in **non-admin** account calling the live functions (expect 403) and a signed-out direct call (expect 401).
+- Replaying the same approval on the live site (expect 409 `already_used`).
+- Status panel showing every dependency configured (not reported).
+- Email sign-up / confirmation / sign-in / password recovery on the live site (depends on Supabase email settings
+  and delivery — see `FINAL_SETUP.md` §2), including password change being limited to recovery links.
+- Google sign-in, existing profiles and planner data after the deploy (code path unchanged; not reported).
+- PWA install prompt and offline fallback on the deployed HTTPS origin.
+- This session's network could not reach `timely-sunflower-ea28d3.netlify.app` (proxy refused the host), so Claude has
+  observed none of the live checks directly.
 
 ## Known limitations (accepted today)
 

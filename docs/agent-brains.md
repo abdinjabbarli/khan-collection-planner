@@ -47,5 +47,13 @@ These were real subagent runs in this session. Each was a general-purpose Claude
 | Kofi (API integrator) | read-only contract review vs installed SDK types | `docs/architecture-discussions.md` |
 | Rafe (security) | read-only adversarial review | `docs/architecture-discussions.md` |
 | Pia (PWA) | review of the PWA design before it was written | `docs/architecture-discussions.md` |
+| Rafe (`security-engineer`) | pre-merge security review, invoked **by name** as the project agent (definition loaded by Claude Code) | `docs/architecture-discussions.md` § Pre-merge review |
+| Tess (`qa-engineer`) | pre-merge QA run (typecheck, tests, build, Playwright at 360/1280 px), invoked **by name** as the project agent | `docs/architecture-discussions.md` § Pre-merge review |
 
-The main session (acting as orchestrator and implementer) wrote the code; the other roster agents (Juno, Sami, Sable, Wren, Tess, Nico, Dara, Leo, Mira) have definitions and knowledge but did not run as separate agents today.
+Agent Console (live site, performed by the site owner, not by Claude Code): Wren (`ux-designer`) answered a chat through the
+Anthropic API, and an approved welcome-message proposal was committed as `ed8f652`. In the Console an agent is its
+definition and knowledge sent as a system prompt to one Messages API call; it is not a Claude Code subagent. See
+`docs/VERIFICATION.md`.
+
+The main session (acting as orchestrator and implementer) wrote the code. Juno, Sami, Sable, Nico, Dara, Leo and Mira have
+definitions and knowledge folders but did not run as separate Claude Code agents today; Wren ran only in the Console.

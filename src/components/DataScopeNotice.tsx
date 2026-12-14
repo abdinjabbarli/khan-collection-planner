@@ -9,8 +9,9 @@ export function DataScopeNotice() {
         <div className="stack">
           <h3>Account profile (cloud)</h3>
           <p>
-            Only if you choose to sign in with Google: your display name and optional brand name, stored with your
-            account in Supabase.
+            Only if you choose to sign in, with Google or with an email address and password: your sign-in email
+            address, display name and optional brand name, stored with your account in Supabase. For email accounts,
+            Supabase also keeps a securely hashed password; we never see the password itself.
           </p>
         </div>
         <div className="stack">
