@@ -64,9 +64,18 @@ What these show, and what they do not:
 
 ## 3. Remaining essential checks (not yet reported, in desktop Firefox on production)
 
-1. **Email account.** Create an account with an email address. Built-in Supabase email delivers only to members of the
-   Supabase organisation, so use such an address. Confirm it from the email, sign in, sign out. Then use "Forgot
-   password": open the link in the same browser, set a new password, and sign in with it.
+1. **Email account.** An earlier signup's confirmation email did not arrive (owner's report). Findings on 2026-12-14
+   (Claude cannot reach the Supabase project or its dashboard; the project host is blocked from this session):
+   - The connected mailbox received one Supabase Auth email ("Reset your password", 2026-12-14 20:18 UTC) from
+     `noreply@mail.app.supabase.io`, Supabase's built-in sender. No "Confirm your signup" email in the last 30 days.
+     A built-in sender suggests custom SMTP was **not** configured at that time; confirm in the dashboard.
+   - Supabase docs (fetched 2026-12-14): the built-in service sends only to email addresses of the organisation's team
+     members (others fail with `email_address_not_authorized`) and at most 2 emails per hour.
+   - Owner to check before retrying: Authentication > Emails > SMTP settings (custom SMTP on or off); Authentication >
+     Users (is the test address already there, unconfirmed or as an existing Google user?); auth logs for
+     `email_address_not_authorized` or `over_email_send_rate_limit`; organisation Team page (which addresses are members).
+   Then sign up with an eligible address that is not the admin account, confirm, sign in, sign out, reset the password
+   from the emailed link in the same browser, and sign in with the new password.
 2. **Install and offline.** Desktop Firefox may not offer to install web apps, so install on the phone, where the site
    opens: Chrome menu > Add to Home screen / Install app, or Safari Share > Add to Home Screen. Expect the KHAN icon and
    name. Offline in desktop Firefox: load the site once, choose File > Work Offline (press Alt to show the menu), then
