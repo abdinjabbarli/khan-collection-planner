@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { SupabaseClient, User } from '@supabase/supabase-js';
 import { readSupabaseConfig } from './config';
-import { reasonFromInit, reasonFromUrl } from './callback';
+import { messageForReason, reasonFromInit, reasonFromUrl } from './callback';
 import { fetchProfile, greetingName, initialsOf, sanitizeAvatarUrl, saveProfile, toAuthUser, validateProfile } from './profile';
 
 describe('config', () => {
@@ -23,6 +23,22 @@ describe('callback diagnostics', () => {
     expect(reasonFromUrl({ search: '?error=access_denied&error_description=User+denied', hash: '' })).toBe('cancelled');
     expect(reasonFromUrl({ search: '?error=server_error&error_code=unexpected_failure', hash: '' })).toBe('provider');
     expect(reasonFromUrl({ search: '', hash: '#error=weird&error_code=x' })).toBe('unknown');
+  });
+  it('does not call a rejected email link a cancellation (Supabase otp_expired)', () => {
+    const q = 'error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired';
+    expect(reasonFromUrl({ search: `?${q}`, hash: '' })).toBe('link_invalid');
+    expect(reasonFromUrl({ search: '', hash: `#${q}` })).toBe('link_invalid');
+    expect(reasonFromUrl({ search: '?error=unauthorized_client&error_code=401&error_description=Email+link+is+invalid+or+has+expired', hash: '' })).toBe('link_invalid');
+    // A real Google cancellation is unchanged.
+    expect(reasonFromUrl({ search: '?error=access_denied&error_description=User+denied', hash: '' })).toBe('cancelled');
+    expect(messageForReason('link_invalid')).toMatch(/email link is invalid, has expired or was already used/i);
+  });
+  it('words email-link failures without mentioning Google, and keeps Google wording otherwise', () => {
+    for (const r of ['cancelled', 'verifier_missing', 'invalid_code', 'unknown', 'link_invalid'] as const) {
+      expect(messageForReason(r, 'email')).not.toMatch(/google/i);
+    }
+    expect(messageForReason('verifier_missing')).toMatch(/Continue with Google/);
+    expect(messageForReason('cancelled')).toBe('Sign-in was cancelled. You can try again whenever you like.');
   });
   it('classifies init failures without needing codes or tokens', () => {
     const c = { hadCode: true, hadVerifier: true };

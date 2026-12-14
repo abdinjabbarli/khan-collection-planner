@@ -69,24 +69,52 @@ What these show, and what they do not:
 
 ## 3. Remaining essential checks (not yet reported, in desktop Firefox on production)
 
-1. **Email account — unverified and currently blocked.** Email sign-up, confirmation, sign-in and password recovery
-   have **not** been verified on production. Owner's Supabase dashboard findings (2026-12-14):
-   - Custom SMTP: **not configured.** It was off; the owner toggled it on to look, found the fields empty with no
-     credentials, and is leaving it off. Treat it as unconfigured.
-   - The organisation Team page lists only the admin account.
-   - The second test account (a Gmail address) already exists in Authentication > Users with Google as its provider,
-     and is not an organisation member.
+1. **Email account — unverified; recovery and password sign-in fail.** Owner's report (2026-12-14): after switching
+   the Gmail SMTP port to 587, email delivery works; the test account shows `confirmed_at` set and `email_verified`
+   true; **password sign-in fails** and `last_sign_in_at` is null; the **recovery link** reaches `/reset-password` but
+   the page says the link is missing, expired or opened in another browser, followed by "Sign-in was cancelled."
 
-   With the built-in sender, mail goes only to organisation members (Supabase docs, fetched 2026-12-14), and the owner
-   has decided not to grant organisation access for testing and not to use or change the admin account. So **no eligible
-   test address exists under the current setup**: the missing confirmation email is explained by configuration, not
-   shown to be an app defect. Earlier evidence: the admin mailbox received one Supabase "Reset your password" email
-   (2026-12-14 20:18 UTC) from the built-in sender. That shows a recovery email was sent; the reset itself was not
-   reported as completed.
+   **Investigation by Claude (2026-12-14).** Claude cannot reach the Supabase project, its dashboard or its Auth logs
+   from this session, and has not seen any email link, password or token.
 
-   To unblock it later (owner's choice): configure custom SMTP with a real provider. Then sign up with an address that
-   has no existing account, confirm it, sign in, sign out, reset the password from the emailed link in the same browser,
-   and sign in with the new password.
+   Confirmed in code and reproduced locally (production build, Chromium, Supabase blocked):
+   - "Sign-in was cancelled" can only appear when the URL that lands on the app already carries an error
+     (`error=access_denied`, or a description containing "denied"/"cancel"). Opening `/reset-password` with the
+     parameters Supabase uses when it rejects an email link (`error=access_denied&error_code=otp_expired&
+     error_description=Email link is invalid or has expired`, in the query or the hash) reproduces the reported page
+     exactly. Supabase's own code and troubleshooting article describe `otp_expired` / "Email link is invalid or has
+     expired" for used, expired or invalid email links.
+   - So the reported page means **Supabase rejected the recovery link at its verify step, before the app ran**. No
+     code exchange took place. The app did not consume the link; it **mislabelled** the rejection. The shared callback
+     handler maps any `access_denied` to Google-style "cancelled", and a missing PKCE verifier told the user to use
+     "Continue with Google".
+   - A code with no matching verifier (link opened in a different browser) produces a different message, not
+     "cancelled"; that case does not match the report.
+
+   Fixed on branch `claude/vigilant-ramanujan-02ntpf` (not merged or deployed; 187 tests pass): `otp_expired` and
+   "invalid or has expired" now map to "This email link is invalid, has expired or was already used. Request a new one
+   and open the newest email only." On `/reset-password`, or with a recovery verifier, the messages no longer mention
+   Google. Google sign-in messages and behaviour are unchanged (tested). This fixes the wording only; it does not make
+   a rejected link work.
+
+   Hypotheses (not established) for why Supabase rejected the link; the Auth logs decide between them:
+   - the link had already been used (opened twice, or fetched first by a link scanner);
+   - a newer reset email had replaced it (only the newest link is valid);
+   - it had expired (Authentication settings: email OTP expiry).
+
+   Hypotheses (not established) for the failed password sign-in:
+   - the password typed differs from the stored one (for example after more than one sign-up attempt);
+   - the account has no password identity at all (for example a Google-only user);
+   - `last_sign_in_at` null is consistent with the confirmation link confirming the address without signing in.
+
+   **Owner checks (no passwords, tokens or full links in chat):**
+   - Authentication > Users > the test user: which providers it lists (email, google or both).
+   - Auth logs around the recovery attempt: an `otp_expired` / 403 on `/verify` and its time relative to the email.
+   - Auth logs for the password sign-in attempt: the error code (for example `invalid_credentials`), and the exact
+     message the app showed.
+   - Retry: in desktop Firefox, request one reset, wait for that email, then open its link once, in Firefox (the browser
+     that requested it). If the mail client opens links in another browser, copy the link into Firefox yourself
+     instead. Do not open older reset emails.
 
 Optional, not essential: product edit/delete, collection delete, demo data. These erase data, so leave them out unless
 needed for the presentation.
