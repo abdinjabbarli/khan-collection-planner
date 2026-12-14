@@ -51,7 +51,8 @@ synchronous function limit, 1,024 output tokens for chat, 600 for proposals, eff
 
 github.com > Settings > Developer settings > Fine-grained tokens > Generate:
 - Repository access: **only** `abdinjabbarli/khan-collection-planner`
-- Permissions: **Contents: Read and write** (Metadata: read is added automatically). Nothing else.
+- Permissions: **Contents: Read and write** (Metadata: read is added automatically). Nothing else; in particular no
+  Workflows, Administration or Actions permissions.
 - Expiration: 7 days.
 
 If `main` has branch protection that requires pull requests, the Console's direct commit will be
@@ -71,6 +72,13 @@ scopes (they are still never sent to browsers unless prefixed `VITE_`). Do not p
 | `GITHUB_BRANCH` | `main` | no |
 | `SUPABASE_URL` | `https://scosqqqfvdyloqlaodpm.supabase.co` | no |
 | `SUPABASE_PUBLISHABLE_KEY` | the same publishable key as `VITE_SUPABASE_PUBLISHABLE_KEY` | no |
+
+Security review (2026-12-14): set the two secrets for the **Production** deploy context only, so deploy previews and
+branch deploys (which run their own function code) never receive them. If fork pull requests build on Netlify, require
+approval before they get sensitive variables.
+
+`GITHUB_BRANCH=main` makes approved changes visible on the live site after Netlify's next deploy. The Console can only
+change `src/content/welcome.json`; still run `npm run build` locally before a live demo.
 
 Keep the existing `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` for the frontend.
 No Supabase service-role/secret key is needed: functions act with the signed-in user's own token.
