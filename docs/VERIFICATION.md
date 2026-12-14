@@ -48,6 +48,8 @@ enabled) and in Chrome and Safari on the owner's phone, so the checks below were
 | Agent Console | Signed-out visitor (incognito) | `/console` showed only the sign-in gate, with no chat or approval controls |
 | Agent Console | **Server-side authorization, non-admin** | signed in with a second, non-admin account in Firefox and opened `/console` with the Network panel open: `GET /.netlify/functions/agents` returned **HTTP 403** (owner has a screenshot) |
 | Agent Console | **Replayed approval refused** | as super admin, `POST /.netlify/functions/agent-approve` returned 200 and created commit `752aa5d`; resending the same request with Firefox's **Resend** returned **HTTP 409**. The response body was not checked, so the specific error code is not recorded. Claude confirmed in git that `752aa5d` changes only `src/content/welcome.json` (proposal `0ae32608-1dd5-4431-b163-0f60cfdf9154`) and that no second Console commit followed it |
+| PWA | Installation (iPhone, Safari) | added the production site to the Home Screen; opening the icon launched it in a standalone window without the browser address bar |
+| PWA | Offline fallback (iPhone) | after loading online, turned off Wi-Fi and mobile data, fully closed the app and reopened it from the icon: the "You are offline" page appeared; internet access was then restored |
 | Security | Search Console | ownership verified (HTML meta tag); Security issues: Deceptive pages, sample URLs N/A |
 | Security | Netlify snippet injection | no configured snippets |
 
@@ -61,6 +63,8 @@ What these show, and what they do not:
 - The replay check shows the live approve function refusing a second use of the same request (409) with no second
   commit. Which 409 reason the server gave (already used, stale or target changed) was not read from the response.
 - Planner data lives in that Firefox profile's localStorage, so these checks cover that browser only.
+- The offline check shows the **offline fallback page** only. The planner is not usable offline: the service worker
+  never caches page navigations, so without a connection the app shows "You are offline" instead of the planner.
 
 ## 3. Remaining essential checks (not yet reported, in desktop Firefox on production)
 
@@ -76,10 +80,6 @@ What these show, and what they do not:
      `email_address_not_authorized` or `over_email_send_rate_limit`; organisation Team page (which addresses are members).
    Then sign up with an eligible address that is not the admin account, confirm, sign in, sign out, reset the password
    from the emailed link in the same browser, and sign in with the new password.
-2. **Install and offline.** Desktop Firefox may not offer to install web apps, so install on the phone, where the site
-   opens: Chrome menu > Add to Home screen / Install app, or Safari Share > Add to Home Screen. Expect the KHAN icon and
-   name. Offline in desktop Firefox: load the site once, choose File > Work Offline (press Alt to show the menu), then
-   reload. Expect the "You are offline" page.
 
 Not reported, minor: whether the Console status panel listed every dependency as configured.
 
