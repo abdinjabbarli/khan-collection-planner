@@ -155,12 +155,21 @@ Sources fetched 2026-12-14: support.google.com/webmasters/answer/9044101 (Securi
 | 2026-12-14 | Search Console ownership (URL-prefix, HTML meta tag) | verified | owner |
 | 2026-12-14 | Search Console Security issues | Deceptive pages; sample URLs: N/A | owner |
 | 2026-12-14 | Netlify > Developer settings > Snippet injection | no configured snippets (only "Add snippet") | owner |
+| 2026-12-14 | After PR #11 deployed: Chrome warning | **still shown** | owner |
+| 2026-12-14 | Search Console review | **not submitted** ("Request review" still offered; submission not confirmed) | owner |
+
+Deploy record (Netlify API, read by Claude): PR #11 merged as `3eef8dc` (contains `1151e0d` and `54cc9e8`); production
+deploy `6b205422f05506a4b76ef54b`, published 2026-12-14 20:40 UTC; 2 redirect rules, 4 header rules, 4 functions, no
+edge functions, no build plugins, secret scan 0 matches. Claude has not loaded the live pages.
+
+**Status: unresolved.** The warning remains until Google reviews the site; no review has been confirmed as submitted.
 
 Not yet reported: old production deploy permalinks, team members and audit log, domains, build hooks (list above).
 
 ## Security-review request (final text)
 
-Submit only after commit `1151e0d` is merged and its production deploy is live; replace the one bracketed deploy id. The
+Prerequisite met: `1151e0d` is live in deploy `6b205422f05506a4b76ef54b` (main@`3eef8dc`). Before submitting, the owner
+should open `/account` on the live site and confirm the new wording is shown. Submit once; do not resubmit while pending. The
 text claims nothing about live pages that was not checked, and does not call the detection a false positive.
 
 > **Issue:** Deceptive pages. **Sample URLs:** none were listed (N/A).
@@ -183,7 +192,8 @@ text claims nothing about live pages that was not checked, and does not call the
 >   Google's own sign-in page.
 > - Every page states what the project is and that it is not affiliated with any other organisation named Khan.
 >
-> These changes are live in commit 1151e0d, Netlify deploy [DEPLOY ID]. If specific pages remain a concern, example URLs
+> These changes are live in commit 1151e0d (merged as 3eef8dc), Netlify deploy 6b205422f05506a4b76ef54b, published
+> 14 December 2026. If specific pages remain a concern, example URLs
 > would help us fix them.
 
 ## Limits of this investigation
