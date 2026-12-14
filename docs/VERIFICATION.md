@@ -1,56 +1,84 @@
 # Final-project verification — 2026-12-14
 
-This file separates what has actually been verified from what still needs the live site. Update the "Live" section
-only with evidence you observed (commit SHA, URL, screenshot, timestamp). Do not tick an item from a mock test.
+One record of what has been checked, by whom, and what is still open. Three kinds of evidence are kept apart:
+**automated/local** (run by Claude Code in this repository; mocks and local builds are not live evidence),
+**user-performed on production** (done by the site owner on https://timely-sunflower-ea28d3.netlify.app/ and recorded as
+reported), and **not yet checked**. Claude Code's network cannot reach the production site, so Claude has observed none of
+the live checks directly.
 
-## Verified locally on branch `claude/vigilant-ramanujan-02ntpf` (2026-12-14)
+Production at the time of writing: Netlify deploy `6b205422f05506a4b76ef54b`, built from `main@3eef8dc`
+(Netlify API).
+
+## Open security incident
+
+Desktop Chrome shows a Safe Browsing warning; Search Console lists **Deceptive pages** with no sample URLs. **Unresolved.**
+The owner entered review text, but **review submission is unconfirmed**. The site opens in desktop Firefox (protection
+enabled) and in Chrome and Safari on the owner's phone, so the checks below were done in desktop Firefox. Full record:
+`docs/SAFE_BROWSING_INCIDENT_2026-12-14.md`.
+
+## 1. Automated and local checks (Claude Code)
 
 | Check | Result | Evidence type |
 |---|---|---|
 | `npm run typecheck` (app + functions) | pass | local |
-| `npm test` | 12 files, 182 tests pass (134 pre-existing + 48 new) | local; Console tests use **fakes** |
+| `npm test` | 14 files, 185 tests pass | local; Console tests use **fakes** |
 | `npm run build` (includes `agents:check`) | pass | local |
-| Migration `20261214000000_super_admin_and_agent_quota.sql` | applied twice to local PostgreSQL 16 with a stubbed `auth` schema: existing rows kept (role `user`); API-role self-promotion and role insert denied; profile edits still work; `is_super_admin()` false→true only after SQL-Editor promotion; `consume_agent_quota` refuses non-admins and anon, allows 6 proposals then refuses the 7th. Re-tested after the pre-merge review with the functions as SECURITY INVOKER: applied the earlier version, then the current one twice (data and the promoted role kept); `authenticated` has no BYPASSRLS and still gets correct results; users cannot insert others' rows, update timestamps or delete recent rows; old rows are removed on the next admin request | local DB, not Supabase |
+| Migration `20261214000000_super_admin_and_agent_quota.sql` on local PostgreSQL 16 with a stubbed `auth` schema | existing rows kept; API-role self-promotion and role insert denied; profile edits still work; `is_super_admin()` true only after SQL-Editor promotion; `consume_agent_quota` refuses non-admins and anon, allows 6 proposals then refuses the 7th; functions are SECURITY INVOKER and correct for a role without BYPASSRLS; upgrade from the earlier version keeps data and the promoted role | local DB, not Supabase |
 | Console handler rules | 401/403 on all four endpoints, 503 when unconfigured, schema rejection, user binding, replay, concurrent approval, expiry, stale sha, role revoked at approval, target change, tampered record, delimiter escaping | unit tests with fakes |
-| Production build in Chromium (`vite preview`) | all 7 routes render; SW installs and controls; caches contain only `/offline.html`, icons and hashed `/assets/*`; after a function call with `Authorization` and a `/?code=` navigation **no** private entry was cached; offline navigation shows "You are offline"; no console errors | local browser |
-| Account page with public Supabase config | sign-in / create / forgot forms render; header shows Google + "Use email instead" | local browser (no network to Supabase) |
-| Pre-merge reviews (Rafe: security, Tess: QA), run as the project's own agents | no blockers; findings resolved as listed in `architecture-discussions.md` | static review + local browser |
+| Production build in Chromium (`vite preview`) | all routes render; service worker caches only `/offline.html`, icons and hashed `/assets/*`; nothing private cached after an `Authorization` request or a `/?code=` navigation; offline navigation shows "You are offline" | local browser |
+| Rebuild of the deployed commit `3eef8dc` | `/account` shows the KHAN Collection Planner headings, the "not a Google sign-in" notice and the credential host; footer has the non-affiliation line; verification meta tag present | local browser, not the live response |
+| Pre-merge reviews (Rafe: security, Tess: QA), run as the project's own agents | no blockers; findings resolved (`architecture-discussions.md`) | static review + local browser |
 
-## Live checks performed by the user (2026-12-14)
+## 2. User-performed checks on production (recorded as reported)
 
-Reported by the site owner after merging branch `claude/vigilant-ramanujan-02ntpf` (abdinjabbarli/khan-collection-planner#9)
-and deploying. Performed by a person on the live site, not by Claude; recorded here as reported.
-
-| Check | Observed result | Evidence |
+| Area | Check | Observed result (owner's report) |
 |---|---|---|
-| Supabase migration + promotion | final migration ran in the Supabase SQL Editor; the verification query returns exactly one `super_admin`, the owner's account | user report |
-| Netlify variables | all six server variables saved; existing `VITE_SUPABASE_*` kept | user report (values not seen) |
-| Live Anthropic chat | chat with Wren (`ux-designer`) in `/console` returned a relevant response | user report |
-| Approval commit | an approved welcome-message proposal committed to `main` | commit `ed8f652` (message cites proposal `ec79df27-47db-4f49-8ccf-b61ba09cb6bd`; changes only `src/content/welcome.json`) |
-| Netlify redeploy | the site redeployed and the updated welcome message appeared on the live homepage | user report |
-| Signed-out visitor, incognito | `/console` showed only the sign-in gate; no agent chat or approval controls | user report |
+| Setup | Supabase migration and promotion | migration ran in the SQL Editor; the verification query returns exactly one `super_admin`, the owner's account |
+| Setup | Netlify variables | all six server variables saved; `VITE_SUPABASE_*` kept (values not seen by Claude) |
+| Planner | Collections | created "Test Drop" and renamed it "Test Drop 2" |
+| Planner | Products | added "KHAN Test Hoodie" and changed its status from Idea to Design |
+| Planner | Persistence | the product and its Design status remained after a page reload |
+| Planner | Filters | status filter: the hoodie appeared under Design and disappeared under Ready |
+| Colour Studio | Palette | generated a palette (live call to The Color API) and saved it to "Test Drop 2" |
+| Accounts | Google sign-in, profile, sign-out | profile updated and saved; the profile name and the collection remained after signing out and back in with Google in the same browser |
+| Pages | How it works, Resources, Privacy | each opened correctly, with navigation back to the planner |
+| Agent Console | Live Anthropic chat | Wren (`ux-designer`) returned a relevant response |
+| Agent Console | Approval commit | an approved welcome-message proposal was committed to `main` as `ed8f652` (message cites proposal `ec79df27-47db-4f49-8ccf-b61ba09cb6bd`; changes only `src/content/welcome.json`; Claude confirmed the commit in git) |
+| Agent Console | Deploy of the approved change | Netlify redeployed and the updated welcome message appeared on the homepage |
+| Agent Console | Signed-out visitor (incognito) | `/console` showed only the sign-in gate, with no chat or approval controls |
+| Security | Search Console | ownership verified (HTML meta tag); Security issues: Deceptive pages, sample URLs N/A |
+| Security | Netlify snippet injection | no configured snippets |
 
 What these show, and what they do not:
-- The admin path works end to end: Supabase JWT check, `super_admin` re-check, quota, Anthropic, Netlify Blobs proposal
-  storage and the GitHub contents API all succeeded for the super admin (the commit could not exist otherwise).
-- The signed-out check shows the **UI gate** only. It is not proof of server-side authorization. The server-side refusals
-  (401 without a token, 403 for a signed-in non-admin, replayed approval refused) are covered by unit tests with fakes
-  and have **not** been checked against the live functions.
+- The super-admin path works end to end. The commit could not exist without the Supabase token check, the `super_admin`
+  re-check, the quota, Anthropic, Netlify Blobs and the GitHub contents API all succeeding.
+- The signed-out check shows only the **on-screen gate**. It is not proof that the server refuses requests.
+- Planner data lives in that Firefox profile's localStorage, so these checks cover that browser only.
 
-## Not verified yet
+## 3. Remaining essential checks (not yet reported, in desktop Firefox on production)
 
-- A signed-in **non-admin** account calling the live functions (expect 403) and a signed-out direct call (expect 401).
-- Replaying the same approval on the live site (expect 409 `already_used`).
-- Status panel showing every dependency configured (not reported).
-- Email sign-up / confirmation / sign-in / password recovery on the live site (depends on Supabase email settings
-  and delivery — see `FINAL_SETUP.md` §2), including password change being limited to recovery links.
-- Google sign-in, existing profiles and planner data after the deploy (code path unchanged; not reported).
-- PWA install prompt and offline fallback on the deployed HTTPS origin.
-- This session's network could not reach `timely-sunflower-ea28d3.netlify.app` (proxy refused the host), so Claude has
-  observed none of the live checks directly.
+1. **Non-admin refused by the server.** Sign in with a second, non-admin account, open `/console` with the browser's
+   network panel open. Expected: the page says "This account is not a super admin…", and the request to
+   `/.netlify/functions/agents` returns **403**. The message only appears when the server answers 403.
+2. **Replayed approval refused, and the status panel.** As the super admin, open `/console`: the status panel should
+   list every dependency as configured. Propose a welcome-message change, approve it once, then approve the same
+   proposal again. Expected: the second approval is refused (409, already used). This creates one more commit to `main`
+   and a redeploy.
+3. **Email account.** Create an account with an email address. Built-in Supabase email delivers only to members of the
+   Supabase organisation, so use such an address. Confirm it from the email, sign in, sign out. Then use "Forgot
+   password": open the link in the same browser, set a new password, and sign in with it.
+4. **Install and offline.** Desktop Firefox may not offer to install web apps, so install on the phone, where the site
+   opens: Chrome menu > Add to Home screen / Install app, or Safari Share > Add to Home Screen. Expect the KHAN icon and
+   name. Offline in desktop Firefox: load the site once, choose File > Work Offline (press Alt to show the menu), then
+   reload. Expect the "You are offline" page.
 
-## Known limitations (accepted today)
+Optional, not essential: product edit/delete, collection delete, demo data. These erase data, so leave them out unless
+needed for the presentation.
 
-- Proposal records in Netlify Blobs are not cleaned up; a record left `approving` by a killed function stays unusable (fails closed).
+## Known limitations (accepted)
+
+- Proposal records in Netlify Blobs are not cleaned up; a record left `approving` by a killed function stays unusable
+  (fails closed).
 - The service worker does not clear caches on sign-out (they hold only public static files).
 - Rate limits are per user; there is one super admin by design.
+- Planner data is per browser (localStorage); it is not synced.
