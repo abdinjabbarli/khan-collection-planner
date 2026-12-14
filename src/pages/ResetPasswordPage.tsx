@@ -30,10 +30,10 @@ export function ResetPasswordPage() {
     requestAnimationFrame(() => resultRef.current?.focus());
   };
 
-  if (auth.status === 'loading') return <PageShell title="Set a new KHAN password"><p role="status">Checking your reset link…</p></PageShell>;
+  if (auth.status === 'loading') return <PageShell title="Set a new KHAN Collection Planner password"><p role="status">Checking your reset link…</p></PageShell>;
   if (auth.status !== 'signedIn') {
     return (
-      <PageShell title="Set a new KHAN password">
+      <PageShell title="Set a new KHAN Collection Planner password">
         <p>
           This reset link is missing, expired or was opened in a different browser. Request a new one from the{' '}
           <a href={ROUTES.account}>account page</a> and open it in this same browser.
@@ -46,14 +46,14 @@ export function ResetPasswordPage() {
   if (!auth.recovery) return <ChangeViaEmail />;
 
   return (
-    <PageShell title="Set a new KHAN password">
+    <PageShell title="Set a new KHAN Collection Planner password">
       <p>Your reset link was accepted. Choose a new password for {auth.user?.email}.</p>
       <form className="card stack" onSubmit={submit}>
         <div className="field">
-          <label className="field__label" htmlFor="new-password">New password</label>
+          <label className="field__label" htmlFor="new-password">New KHAN Collection Planner password</label>
           <input id="new-password" className="field__control" type="password" autoComplete="new-password" required minLength={PASSWORD_MIN}
             maxLength={72} aria-describedby="new-password-hint" value={password} onChange={(e) => setPassword(e.target.value)} />
-          <p id="new-password-hint" className="field__hint">At least {PASSWORD_MIN} characters.</p>
+          <p id="new-password-hint" className="field__hint">At least {PASSWORD_MIN} characters. Do not reuse your Google or email password.</p>
         </div>
         <div className="field">
           <label className="field__label" htmlFor="confirm-password">Confirm new password</label>
