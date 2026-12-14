@@ -46,28 +46,29 @@ enabled) and in Chrome and Safari on the owner's phone, so the checks below were
 | Agent Console | Approval commit | an approved welcome-message proposal was committed to `main` as `ed8f652` (message cites proposal `ec79df27-47db-4f49-8ccf-b61ba09cb6bd`; changes only `src/content/welcome.json`; Claude confirmed the commit in git) |
 | Agent Console | Deploy of the approved change | Netlify redeployed and the updated welcome message appeared on the homepage |
 | Agent Console | Signed-out visitor (incognito) | `/console` showed only the sign-in gate, with no chat or approval controls |
+| Agent Console | **Server-side authorization, non-admin** | signed in with a second, non-admin account in Firefox and opened `/console` with the Network panel open: `GET /.netlify/functions/agents` returned **HTTP 403** (owner has a screenshot) |
 | Security | Search Console | ownership verified (HTML meta tag); Security issues: Deceptive pages, sample URLs N/A |
 | Security | Netlify snippet injection | no configured snippets |
 
 What these show, and what they do not:
 - The super-admin path works end to end. The commit could not exist without the Supabase token check, the `super_admin`
   re-check, the quota, Anthropic, Netlify Blobs and the GitHub contents API all succeeding.
-- The signed-out check shows only the **on-screen gate**. It is not proof that the server refuses requests.
+- The signed-out check shows only the **on-screen gate**. The non-admin check is server-side evidence: the live `agents`
+  function refused a valid, signed-in non-admin with 403. The other three functions (`agent-chat`, `agent-propose`,
+  `agent-approve`) use the same `requireSuperAdmin` check (unit-tested with fakes) but were not called live by a
+  non-admin.
 - Planner data lives in that Firefox profile's localStorage, so these checks cover that browser only.
 
 ## 3. Remaining essential checks (not yet reported, in desktop Firefox on production)
 
-1. **Non-admin refused by the server.** Sign in with a second, non-admin account, open `/console` with the browser's
-   network panel open. Expected: the page says "This account is not a super admin…", and the request to
-   `/.netlify/functions/agents` returns **403**. The message only appears when the server answers 403.
-2. **Replayed approval refused, and the status panel.** As the super admin, open `/console`: the status panel should
+1. **Replayed approval refused, and the status panel.** As the super admin, open `/console`: the status panel should
    list every dependency as configured. Propose a welcome-message change, approve it once, then approve the same
    proposal again. Expected: the second approval is refused (409, already used). This creates one more commit to `main`
    and a redeploy.
-3. **Email account.** Create an account with an email address. Built-in Supabase email delivers only to members of the
+2. **Email account.** Create an account with an email address. Built-in Supabase email delivers only to members of the
    Supabase organisation, so use such an address. Confirm it from the email, sign in, sign out. Then use "Forgot
    password": open the link in the same browser, set a new password, and sign in with it.
-4. **Install and offline.** Desktop Firefox may not offer to install web apps, so install on the phone, where the site
+3. **Install and offline.** Desktop Firefox may not offer to install web apps, so install on the phone, where the site
    opens: Chrome menu > Add to Home screen / Install app, or Safari Share > Add to Home Screen. Expect the KHAN icon and
    name. Offline in desktop Firefox: load the site once, choose File > Work Offline (press Alt to show the menu), then
    reload. Expect the "You are offline" page.
