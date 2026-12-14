@@ -59,7 +59,7 @@ API Keys: create a key for this project only. Put it only in Netlify (step 5).
 Models used by the Console (verified 2026-12-14 against the Claude API model list):
 `claude-opus-5-5`, `claude-sonnet-5-5`, `claude-haiku-5-5`, chosen per agent (see
 `docs/agent-brains.md`). Requests are bounded (see `netlify/server/limits.ts`): 22 s Anthropic timeout inside Netlify's 60 s
-synchronous function limit, 1,024 output tokens for chat, 600 for proposals, effort `low`.
+synchronous function limit, at most 2,048 output tokens for chat and 2,000 for proposals (thinking included), effort `low`.
 
 ## 4. GitHub fine-grained personal access token
 
