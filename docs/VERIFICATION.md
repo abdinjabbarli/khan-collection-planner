@@ -47,6 +47,7 @@ enabled) and in Chrome and Safari on the owner's phone, so the checks below were
 | Agent Console | Deploy of the approved change | Netlify redeployed and the updated welcome message appeared on the homepage |
 | Agent Console | Signed-out visitor (incognito) | `/console` showed only the sign-in gate, with no chat or approval controls |
 | Agent Console | **Server-side authorization, non-admin** | signed in with a second, non-admin account in Firefox and opened `/console` with the Network panel open: `GET /.netlify/functions/agents` returned **HTTP 403** (owner has a screenshot) |
+| Agent Console | **Replayed approval refused** | as super admin, `POST /.netlify/functions/agent-approve` returned 200 and created commit `752aa5d`; resending the same request with Firefox's **Resend** returned **HTTP 409**. The response body was not checked, so the specific error code is not recorded. Claude confirmed in git that `752aa5d` changes only `src/content/welcome.json` (proposal `0ae32608-1dd5-4431-b163-0f60cfdf9154`) and that no second Console commit followed it |
 | Security | Search Console | ownership verified (HTML meta tag); Security issues: Deceptive pages, sample URLs N/A |
 | Security | Netlify snippet injection | no configured snippets |
 
@@ -57,23 +58,21 @@ What these show, and what they do not:
   function refused a valid, signed-in non-admin with 403. The other three functions (`agent-chat`, `agent-propose`,
   `agent-approve`) use the same `requireSuperAdmin` check (unit-tested with fakes) but were not called live by a
   non-admin.
+- The replay check shows the live approve function refusing a second use of the same request (409) with no second
+  commit. Which 409 reason the server gave (already used, stale or target changed) was not read from the response.
 - Planner data lives in that Firefox profile's localStorage, so these checks cover that browser only.
 
 ## 3. Remaining essential checks (not yet reported, in desktop Firefox on production)
 
-1. **Replayed approval refused, and the status panel.** As the super admin, open `/console` with the Network panel open:
-   the status panel should list every dependency as configured. Propose a welcome-message change, tick the review box
-   and click **Approve and commit** once (one more commit to `main` and a redeploy). The Console then clears the
-   proposal, so replay from the Network panel: right-click the `POST agent-approve` request, choose **Resend**.
-   Expected: **HTTP 409** with body `"error":"already_used"` and "This proposal is committed and cannot be approved
-   again." No second commit appears on `main`.
-2. **Email account.** Create an account with an email address. Built-in Supabase email delivers only to members of the
+1. **Email account.** Create an account with an email address. Built-in Supabase email delivers only to members of the
    Supabase organisation, so use such an address. Confirm it from the email, sign in, sign out. Then use "Forgot
    password": open the link in the same browser, set a new password, and sign in with it.
-3. **Install and offline.** Desktop Firefox may not offer to install web apps, so install on the phone, where the site
+2. **Install and offline.** Desktop Firefox may not offer to install web apps, so install on the phone, where the site
    opens: Chrome menu > Add to Home screen / Install app, or Safari Share > Add to Home Screen. Expect the KHAN icon and
    name. Offline in desktop Firefox: load the site once, choose File > Work Offline (press Alt to show the menu), then
    reload. Expect the "You are offline" page.
+
+Not reported, minor: whether the Console status panel listed every dependency as configured.
 
 Optional, not essential: product edit/delete, collection delete, demo data. These erase data, so leave them out unless
 needed for the presentation.
