@@ -16,14 +16,43 @@ export interface AuthContextValue {
   /** Sign-in / sign-out / session error, in plain language. */
   error: string | null;
   busy: 'signingIn' | 'signingOut' | null;
+  /** True after the user opened a password-recovery link (Supabase PASSWORD_RECOVERY event). */
+  recovery: boolean;
+  /** UI hint only. Every privileged server request re-checks the role server-side. */
+  isSuperAdmin: boolean;
   profile: Profile | null;
   profileStatus: ProfileStatus;
   profileError: string | null;
   signInWithGoogle: () => Promise<void>;
   signOut: () => Promise<void>;
+  signInWithPassword: (email: string, password: string) => Promise<EmailResult>;
+  signUpWithEmail: (email: string, password: string) => Promise<EmailResult>;
+  requestPasswordReset: (email: string) => Promise<EmailResult>;
+  updatePassword: (password: string) => Promise<EmailResult>;
+  /** Current access token for Authorization: Bearer on Agent Console requests (never stored elsewhere). */
+  getAccessToken: () => Promise<string | null>;
   reloadProfile: () => void;
   updateProfile: (profile: Profile) => Promise<void>;
   dismissError: () => void;
+}
+
+export type EmailResult = { ok: true; message: string } | { ok: false; message: string };
+
+export const PASSWORD_MIN = 8;
+
+/** Maps Supabase auth errors to plain, non-enumerating messages (no raw upstream text). */
+export function emailErrorMessage(err: { code?: string; status?: number; name?: string } | null | undefined): string {
+  const code = err?.code ?? '';
+  if (code === 'invalid_credentials') return 'That email and password do not match an account.';
+  if (code === 'email_not_confirmed') return 'Please confirm your email first, using the link we sent you.';
+  if (code === 'weak_password') return `Choose a stronger password (at least ${PASSWORD_MIN} characters).`;
+  if (code === 'same_password') return 'Choose a password different from your current one.';
+  if (code === 'over_email_send_rate_limit' || code === 'over_request_rate_limit' || err?.status === 429)
+    return 'Too many attempts or emails right now. Please wait a while and try again.';
+  if (code === 'email_address_not_authorized') return 'Email delivery is restricted on this deployment. Use Google sign-in, or ask the owner.';
+  if (code === 'signup_disabled' || code === 'email_provider_disabled') return 'Email sign-up is not enabled on this deployment.';
+  if (err?.name === 'AuthRetryableFetchError' || err?.status === 0) return 'We could not reach the sign-in service. Check your connection.';
+  return 'That did not work. Please check the details and try again.';
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -43,9 +72,14 @@ export function AuthProvider({ children, client = supabase }: { children: ReactN
   const [profileStatus, setProfileStatus] = useState<ProfileStatus>('idle');
   const [profileError, setProfileError] = useState<string | null>(null);
   const [profileTick, setProfileTick] = useState(0);
+  // Recovery = the user arrived from a password-reset link in this page load (event or URL + stored verifier).
+  const [recovery, setRecovery] = useState(callbackContext.recoveryLanding);
+  const [isSuperAdmin, setIsSuperAdmin] = useState(false);
   const userId = user?.id ?? null;
   const userRef = useRef<AuthUser | null>(null);
+  const recoveryRef = useRef(false);
   userRef.current = user;
+  recoveryRef.current = recovery;
 
   // Restore the session on load / after the OAuth redirect, then follow auth changes.
   useEffect(() => {
@@ -91,6 +125,8 @@ export function AuthProvider({ children, client = supabase }: { children: ReactN
     })();
     const { data } = client.auth.onAuthStateChange((event, session) => {
       if (event === 'INITIAL_SESSION') return; // handled by the initialization above
+      if (event === 'PASSWORD_RECOVERY') setRecovery(true);
+      if (event === 'SIGNED_OUT') setRecovery(false);
       apply(session);
     });
     return () => {
@@ -127,6 +163,86 @@ export function AuthProvider({ children, client = supabase }: { children: ReactN
       active = false;
     };
   }, [client, userId, profileTick]);
+
+  // UI-only role hint (the server re-checks on every Agent Console request).
+  useEffect(() => {
+    if (!client || !userId) {
+      setIsSuperAdmin(false);
+      return;
+    }
+    let active = true;
+    (async () => {
+      try {
+        const { data, error: err } = await client.rpc('is_super_admin');
+        if (active) setIsSuperAdmin(!err && data === true);
+      } catch {
+        if (active) setIsSuperAdmin(false);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [client, userId]);
+
+  const signInWithPassword = useCallback(
+    async (email: string, password: string): Promise<EmailResult> => {
+      if (!client) return { ok: false, message: 'Sign-in is not available on this deployment.' };
+      setError(null);
+      const { error: err } = await client.auth.signInWithPassword({ email: email.trim(), password });
+      return err ? { ok: false, message: emailErrorMessage(err) } : { ok: true, message: 'You are signed in.' };
+    },
+    [client],
+  );
+
+  const signUpWithEmail = useCallback(
+    async (email: string, password: string): Promise<EmailResult> => {
+      if (!client) return { ok: false, message: 'Sign-up is not available on this deployment.' };
+      if (password.length < PASSWORD_MIN) return { ok: false, message: `Use at least ${PASSWORD_MIN} characters for your password.` };
+      const { data, error: err } = await client.auth.signUp({
+        email: email.trim(),
+        password,
+        options: { emailRedirectTo: `${window.location.origin}/` },
+      });
+      if (err) return { ok: false, message: emailErrorMessage(err) };
+      return data.session
+        ? { ok: true, message: 'Your account is ready and you are signed in.' }
+        : { ok: true, message: 'Check your inbox for a confirmation link, then sign in. If you already have an account, sign in or reset your password instead.' };
+    },
+    [client],
+  );
+
+  const requestPasswordReset = useCallback(
+    async (email: string): Promise<EmailResult> => {
+      if (!client) return { ok: false, message: 'Password recovery is not available on this deployment.' };
+      const { error: err } = await client.auth.resetPasswordForEmail(email.trim(), { redirectTo: `${window.location.origin}/reset-password` });
+      if (err && (err.status === 429 || err.code === 'over_email_send_rate_limit' || err.name === 'AuthRetryableFetchError'))
+        return { ok: false, message: emailErrorMessage(err) };
+      // Same answer whether or not the account exists (no account enumeration).
+      return { ok: true, message: 'If an account exists for that email, a reset link is on its way. Open it in this same browser.' };
+    },
+    [client],
+  );
+
+  const updatePassword = useCallback(
+    async (password: string): Promise<EmailResult> => {
+      if (!client) return { ok: false, message: 'Not available on this deployment.' };
+      // Security review 2026-12-14: only a fresh recovery link may set a password here, so a hijacked
+      // session cannot silently add or change a password. Signed-in users change it via a reset email.
+      if (!recoveryRef.current) return { ok: false, message: 'For your security, use the reset link we email you to change your password.' };
+      if (password.length < PASSWORD_MIN) return { ok: false, message: `Use at least ${PASSWORD_MIN} characters for your password.` };
+      const { error: err } = await client.auth.updateUser({ password });
+      if (err) return { ok: false, message: emailErrorMessage(err) };
+      setRecovery(false);
+      return { ok: true, message: 'Your password has been updated.' };
+    },
+    [client],
+  );
+
+  const getAccessToken = useCallback(async () => {
+    if (!client) return null;
+    const { data } = await client.auth.getSession(); // refreshes an expiring token when needed
+    return data.session?.access_token ?? null;
+  }, [client]);
 
   const signInWithGoogle = useCallback(async () => {
     if (!client) return;
@@ -178,16 +294,24 @@ export function AuthProvider({ children, client = supabase }: { children: ReactN
       user,
       error,
       busy,
+      recovery,
+      isSuperAdmin,
       profile,
       profileStatus,
       profileError,
       signInWithGoogle,
       signOut,
+      signInWithPassword,
+      signUpWithEmail,
+      requestPasswordReset,
+      updatePassword,
+      getAccessToken,
       reloadProfile: () => setProfileTick((n) => n + 1),
       updateProfile,
       dismissError: () => setError(null),
     }),
-    [status, user, error, busy, profile, profileStatus, profileError, signInWithGoogle, signOut, updateProfile],
+    [status, user, error, busy, recovery, isSuperAdmin, profile, profileStatus, profileError, signInWithGoogle, signOut,
+      signInWithPassword, signUpWithEmail, requestPasswordReset, updatePassword, getAccessToken, updateProfile],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

@@ -141,3 +141,13 @@ Generate a five-colour palette from a seed colour with [The Color API](https://w
 Palettes are stored in the browser with the rest of the data and shown without any further request.
 Colours are digital suggestions, not verified fabric or print matches. See `docs/COLOUR_STUDIO.md` and
 `docs/COLOUR_STUDIO_VERIFICATION.md`; `node scripts/verify-color-api.mjs` checks the live API and CORS.
+
+## Final-project additions (2026-12-14)
+
+- Email/password accounts with password recovery, alongside Google sign-in.
+- Installable PWA with an offline fallback page.
+- Super-admin Agent Console (`/console`) on Netlify Functions: chat with the project's agents and approve a single,
+  schema-checked change to the welcome text, committed to GitHub.
+- Pages: `/how-it-works`, `/resources`; privacy notice updated.
+- Setup: `docs/FINAL_SETUP.md`. Agents: `docs/agent-brains.md`. Reviews: `docs/architecture-discussions.md`.
+  Evidence: `docs/VERIFICATION.md`.

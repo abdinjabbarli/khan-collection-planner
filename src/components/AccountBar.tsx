@@ -14,7 +14,7 @@ function GoogleMark() {
 }
 
 export function AccountBar() {
-  const { status, user, profile, error, busy, signInWithGoogle, signOut, dismissError } = useAuth();
+  const { status, user, profile, error, busy, isSuperAdmin, signInWithGoogle, signOut, dismissError } = useAuth();
 
   let body;
   if (status === 'unconfigured') {
@@ -31,6 +31,11 @@ export function AccountBar() {
       <div className="account-bar__user">
         <Avatar name={name} url={user.avatarUrl} />
         <p className="account-bar__greeting">Hello, {name}</p>
+        {isSuperAdmin && (
+          <a className="btn btn--ghost" href="/console">
+            Agent Console
+          </a>
+        )}
         <button type="button" className="btn btn--ghost" onClick={signOut} disabled={busy === 'signingOut'}>
           {busy === 'signingOut' ? 'Signing out…' : 'Sign out'}
         </button>
@@ -38,10 +43,15 @@ export function AccountBar() {
     );
   } else {
     body = (
-      <button type="button" className="btn btn--google" onClick={signInWithGoogle} disabled={busy === 'signingIn'}>
-        <GoogleMark />
-        {busy === 'signingIn' ? 'Opening Google…' : 'Continue with Google'}
-      </button>
+      <div className="account-bar__user">
+        <button type="button" className="btn btn--google" onClick={signInWithGoogle} disabled={busy === 'signingIn'}>
+          <GoogleMark />
+          {busy === 'signingIn' ? 'Opening Google…' : 'Continue with Google'}
+        </button>
+        <a className="btn btn--ghost" href="/account">
+          Use email instead
+        </a>
+      </div>
     );
   }
 
