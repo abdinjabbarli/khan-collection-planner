@@ -107,14 +107,54 @@ What these show, and what they do not:
    - the account has no password identity at all (for example a Google-only user);
    - `last_sign_in_at` null is consistent with the confirmation link confirming the address without signing in.
 
+   **Auth log timeline (owner's report, 2026-12-14):** `/recover` 200 at 18:08:50; `/verify` 303 "Login: request
+   completed" at 18:09:08; `/verify` 403 "One-time token not found" at 18:09:14–15.
+
+   Analysis by Claude (not yet confirmed):
+   - The 303 at 18:09:08 means the recovery token was **accepted and used up** there, and Supabase redirected that
+     client to the app with an auth code. The later 403s are the same link being opened again after the token was gone.
+     Supabase then redirects with an error, which is what produces the page the owner saw.
+   - In the app, a landing with an auth code and the matching verifier makes supabase-js send one
+     `POST /token?grant_type=pkce`. Success fires `PASSWORD_RECOVERY` and shows the new-password form. Without the
+     verifier, the app shows a different "could not be matched to this browser" message, not "cancelled". Nothing in the
+     app or the service worker requests `/verify` itself (checked in the code), so the app cannot cause the extra
+     `/verify` calls.
+   - The owner saw the error page, so **the browser that showed it most likely arrived through a 403, not through the
+     18:09:08 redirect.** The leading hypothesis is that the 18:09:08 request came from somewhere other than desktop
+     Firefox:
+     - a link scanner or preview;
+     - the default browser opening the link (desktop Chrome would then show the Safe Browsing warning instead of the
+       app);
+     - another device.
+     The link was then opened again in Firefox (18:09:14). Duplicate processing inside the app, a failed PKCE exchange
+     or lost `PASSWORD_RECOVERY` would leave a different trace (a `/token` request, or a different message). They are
+     less likely, but not ruled out until the fields below are known.
+
+   Non-secret log fields needed to decide (no tokens, codes, query strings, full links or IP addresses; summaries are
+   enough), for every request from 18:08:45 to 18:10:00:
+   - path and method (`/verify`, `/token`, `/user`) and status;
+   - user agent (browser and OS family only);
+   - whether the client IP is the **same or different** across the three `/verify` requests (yes/no);
+   - network owner / country (for example the Cloudflare ASN organisation), to tell a mail scanner from a home or
+     mobile network;
+   - referer host only, if present;
+   - for the 303: the redirect target's host and path, and whether its query has a `code` or an `error` parameter
+     (names only);
+   - whether any `POST /token?grant_type=pkce` appears, and its status.
+   Plus, from the owner: where the email was opened (device, mail app or web), which browser the link opened in, and
+   whether a Chrome warning appeared.
+
+   If the evidence shows a scanner or another browser used the link first, the robust fix is to make the email link
+   open the app without using up the token. The app would then verify the token only when the user submits the new
+   password, in the same browser, using `verifyOtp` with `token_hash` and `type=recovery`. That needs an app change plus
+   an owner change to the "Reset password" email template. It will be proposed with tests, not applied blind.
+
    **Owner checks (no passwords, tokens or full links in chat):**
    - Authentication > Users > the test user: which providers it lists (email, google or both).
    - Auth logs around the recovery attempt: an `otp_expired` / 403 on `/verify` and its time relative to the email.
    - Auth logs for the password sign-in attempt: the error code (for example `invalid_credentials`), and the exact
      message the app showed.
-   - Retry: in desktop Firefox, request one reset, wait for that email, then open its link once, in Firefox (the browser
-     that requested it). If the mail client opens links in another browser, copy the link into Firefox yourself
-     instead. Do not open older reset emails.
+   - No further reset retry until the log fields above are known.
 
 Optional, not essential: product edit/delete, collection delete, demo data. These erase data, so leave them out unless
 needed for the presentation.
