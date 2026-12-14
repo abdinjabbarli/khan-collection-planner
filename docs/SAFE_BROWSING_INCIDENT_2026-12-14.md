@@ -164,6 +164,18 @@ edge functions, no build plugins, secret scan 0 matches. Claude has not loaded t
 
 **Status: unresolved.** The warning remains until Google reviews the site; review submission is unconfirmed. Do not submit another request.
 
+### Evidence gathered later on 2026-12-14 (by Claude, without loading the live site)
+
+- **Deployed build, rebuilt locally:** `main@3eef8dc` (the commit Netlify deploy `6b205422f05506a4b76ef54b` was built
+  from), built with the public Supabase settings and opened in Chromium. `/account` shows "Sign in to KHAN Collection
+  Planner", "not a Google sign-in", "never enter your Google password", the label "KHAN Collection Planner password", and
+  the credential host `scosqqqfvdyloqlaodpm.supabase.co`. The footer carries the non-affiliation line, and the homepage
+  has the verification meta tag. This is a local rebuild of the same commit, not the live response.
+- **Review confirmation email:** the connected Gmail account (`cabbarliabdin@gmail.com`) has no Search Console email in
+  the last 3 days: no review confirmation and no ownership-verified notice. Google says a confirmation message is sent
+  when a review request is submitted. Either the request was not sent, or Search Console mail goes to another account or
+  has not arrived. **Submission remains unconfirmed.**
+
 Not yet reported, with steps (paths checked against docs.netlify.com on 2026-12-14; record each result here):
 
 1. **Build hooks.** Netlify > project `timely-sunflower-ea28d3` > Project configuration > Developer settings > Continuous
