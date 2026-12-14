@@ -4,9 +4,10 @@ import { PASSWORD_MIN, useAuth } from '../auth/AuthContext';
 import type { EmailResult } from '../auth/AuthContext';
 import { ROUTES } from '../routes';
 import { PageShell } from './PageShell';
+import { CredentialNotice } from './CredentialNotice';
 
 type Mode = 'signIn' | 'signUp' | 'forgot';
-const TITLES: Record<Mode, string> = { signIn: 'Sign in with email', signUp: 'Create an account', forgot: 'Reset your password' };
+const TITLES: Record<Mode, string> = { signIn: 'Sign in to KHAN with email', signUp: 'Create a KHAN account', forgot: 'Reset your KHAN password' };
 
 export function AccountPage() {
   const auth = useAuth();
@@ -89,6 +90,7 @@ export function AccountPage() {
             {mode === 'signUp' && <p id="account-password-hint" className="field__hint">At least {PASSWORD_MIN} characters.</p>}
           </div>
         )}
+        <CredentialNotice />
         <div>
           <button type="submit" className="btn btn--primary" disabled={busy}>
             {busy ? 'Please wait…' : mode === 'signIn' ? 'Sign in' : mode === 'signUp' ? 'Create account' : 'Send reset link'}

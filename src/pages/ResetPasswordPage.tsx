@@ -4,6 +4,7 @@ import { PASSWORD_MIN, useAuth } from '../auth/AuthContext';
 import type { EmailResult } from '../auth/AuthContext';
 import { ROUTES } from '../routes';
 import { PageShell } from './PageShell';
+import { CredentialNotice } from './CredentialNotice';
 
 /** Landing page for Supabase recovery links (redirectTo /reset-password); also lets a signed-in user change their password. */
 export function ResetPasswordPage() {
@@ -29,10 +30,10 @@ export function ResetPasswordPage() {
     requestAnimationFrame(() => resultRef.current?.focus());
   };
 
-  if (auth.status === 'loading') return <PageShell title="Set a new password"><p role="status">Checking your reset link…</p></PageShell>;
+  if (auth.status === 'loading') return <PageShell title="Set a new KHAN password"><p role="status">Checking your reset link…</p></PageShell>;
   if (auth.status !== 'signedIn') {
     return (
-      <PageShell title="Set a new password">
+      <PageShell title="Set a new KHAN password">
         <p>
           This reset link is missing, expired or was opened in a different browser. Request a new one from the{' '}
           <a href={ROUTES.account}>account page</a> and open it in this same browser.
@@ -45,7 +46,7 @@ export function ResetPasswordPage() {
   if (!auth.recovery) return <ChangeViaEmail />;
 
   return (
-    <PageShell title="Set a new password">
+    <PageShell title="Set a new KHAN password">
       <p>Your reset link was accepted. Choose a new password for {auth.user?.email}.</p>
       <form className="card stack" onSubmit={submit}>
         <div className="field">
@@ -59,6 +60,7 @@ export function ResetPasswordPage() {
           <input id="confirm-password" className="field__control" type="password" autoComplete="new-password" required
             maxLength={72} value={confirm} onChange={(e) => setConfirm(e.target.value)} />
         </div>
+        <CredentialNotice />
         <div>
           <button type="submit" className="btn btn--primary" disabled={busy}>{busy ? 'Saving…' : 'Save new password'}</button>
         </div>

@@ -37,6 +37,9 @@ export const callbackContext = captureCallbackContext();
 
 const config = readSupabaseConfig(import.meta.env);
 
+/** Host that receives sign-in credentials (our Supabase project), shown next to the auth forms. */
+export const authHost: string | null = config ? new URL(config.url).host : null;
+
 /**
  * The one and only Supabase client (module singleton). null when VITE_SUPABASE_URL /
  * VITE_SUPABASE_PUBLISHABLE_KEY are not set: the app then runs as guest-only.
