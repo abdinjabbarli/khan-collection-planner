@@ -3,7 +3,7 @@ import { COLOR_API_DOCS } from '../domain';
 
 export const PRIVACY_PATH = '/privacy';
 export const PRIVACY_CONTACT = 'cabbarliabdin@gmail.com';
-const LAST_UPDATED = '7 November 2026';
+const LAST_UPDATED = '14 December 2026';
 
 /** True for /privacy and /privacy/ (Netlify serves index.html for both). */
 export function isPrivacyPath(pathname: string): boolean {
@@ -37,8 +37,8 @@ export function PrivacyPage() {
         <p>Last updated: {LAST_UPDATED}</p>
         <p>
           KHAN Collection Planner is a personal planning tool. This notice describes how the app works today. You can
-          use the planner and the Colour Studio without signing in. Signing in with Google is optional and only adds a
-          small cloud-saved profile.
+          use the planner and the Colour Studio without signing in. Signing in, with Google or with an email address and
+          password, is optional and only adds a small cloud-saved profile.
         </p>
 
         <section className="stack" aria-labelledby="p-stored">
@@ -79,6 +79,42 @@ export function PrivacyPage() {
           </p>
         </section>
 
+        <section className="stack" aria-labelledby="p-email">
+          <h2 id="p-email">Signing in with email (optional)</h2>
+          <p>
+            If you create an account with an email address and password, Supabase stores your email address and a
+            securely hashed version of your password; we never see the password itself. Supabase sends emails to that
+            address to confirm the account and, if you ask for one, a password-reset link. A profile record (display
+            name and optional brand name) is created exactly as for Google sign-in, and the same rules apply: only you
+            can read or edit it.
+          </p>
+          <p>
+            Each profile also has a role. Every account is an ordinary user; one project administrator account is
+            marked as super admin by the site owner directly in the database. The role cannot be changed from the website.
+          </p>
+        </section>
+
+        <section className="stack" aria-labelledby="p-console">
+          <h2 id="p-console">Agent Console (project administrator only)</h2>
+          <p>
+            The Agent Console is available only to the super admin. Messages typed there are sent from our Netlify
+            server to Anthropic&rsquo;s API to generate replies, under Anthropic&rsquo;s commercial terms; we do not save
+            the chat on our servers. For rate limiting we record the time and type of each Console request against the
+            administrator&rsquo;s account (no message content), and delete these records after two days. Proposed
+            welcome-text changes are kept on Netlify for review, and approved changes are committed to the project&rsquo;s
+            GitHub repository. Ordinary users&rsquo; data is never sent to the Agent Console.
+          </p>
+        </section>
+
+        <section className="stack" aria-labelledby="p-offline">
+          <h2 id="p-offline">Installing and offline use</h2>
+          <p>
+            If your browser supports it, the site registers a service worker that stores the app&rsquo;s static files
+            and an offline page on your device. It does not store your sign-in details, profile, or any Agent Console
+            requests or replies. Clearing this site&rsquo;s data in your browser removes it.
+          </p>
+        </section>
+
         <section className="stack" aria-labelledby="p-colour">
           <h2 id="p-colour">Colour palette generation</h2>
           <p>
@@ -101,7 +137,8 @@ export function PrivacyPage() {
             in delivering it may process technical request information, such as your IP address, browser and
             device details, and the pages requested. If you sign in, Google and Supabase can likewise receive technical
             request information when your browser contacts them. We do not control how those providers handle this
-            information; please refer to their own privacy policies.
+            information; please refer to their own privacy policies. The Agent Console additionally uses Anthropic
+            (AI replies) and GitHub (storing approved changes).
           </p>
         </section>
 

@@ -36,12 +36,14 @@ export function anthropicLlm(apiKey: string): Llm {
       if (err instanceof Anthropic.AuthenticationError || err instanceof Anthropic.PermissionDeniedError)
         throw new HttpError(503, 'anthropic_unavailable', 'The Anthropic API key was rejected or lacks access.');
       if (err instanceof Anthropic.RateLimitError) throw new HttpError(429, 'anthropic_rate_limited', 'Anthropic rate limit reached. Try again shortly.');
-      if (err instanceof Anthropic.APIConnectionTimeoutError) throw new HttpError(504, 'anthropic_timeout', 'The model took too long. Try a shorter request.');
+      if (err instanceof Anthropic.APIConnectionTimeoutError) throw new HttpError(504, 'anthropic_timeout', 'The model took too long (a safety fallback may have re-run the request). Try a shorter request.');
       if (err instanceof Anthropic.BadRequestError) throw new HttpError(502, 'anthropic_bad_request', 'Anthropic rejected the request (billing, model access or parameters).');
       if (err instanceof Anthropic.APIError) throw new HttpError(502, 'anthropic_error', `Anthropic returned an error (${err.status ?? 'network'}).`);
       throw err;
     }
-    if (res.stop_reason === 'refusal') throw new HttpError(422, 'refused', 'The model declined this request.');
+    if (res.stop_reason === 'refusal')
+      throw new HttpError(422, 'refused', 'The model declined this request.', { category: res.stop_details?.category ?? null });
+    if ((res.usage?.iterations ?? []).some((it) => it.type === 'fallback_message')) console.info('[agent-console] served by fallback model', res.model);
     const text = res.content.flatMap((b) => (b.type === 'text' ? [b.text] : [])).join('\n').trim();
     return { text, stopReason: res.stop_reason };
   };

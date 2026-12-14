@@ -5,6 +5,12 @@
 [build.environment]
   NODE_VERSION = "22"
 
+# A missing hashed asset must 404, never fall through to index.html (it would poison the SW asset cache).
+[[redirects]]
+  from = "/assets/*"
+  to = "/404.html"
+  status = 404
+
 [[redirects]]
   from = "/*"
   to = "/index.html"
@@ -19,3 +25,18 @@
     # Allows: this site, the Supabase project for sign-in/profile, The Color API for palettes,
     # and Google-hosted profile images. Inline styles are needed for colour swatches.
     Content-Security-Policy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://*.googleusercontent.com; connect-src 'self' https://scosqqqfvdyloqlaodpm.supabase.co https://www.thecolorapi.com; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+
+[[headers]]
+  for = "/sw.js"
+  [headers.values]
+    Cache-Control = "no-cache"
+
+[[headers]]
+  for = "/manifest.webmanifest"
+  [headers.values]
+    Content-Type = "application/manifest+json"
+
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"

@@ -48,13 +48,12 @@ export interface Caller {
   token: string;
 }
 
-/** Authenticate, authorise (super_admin) and optionally charge a quota. Runs on every privileged request. */
-export async function requireSuperAdmin(gate: Gate | null, token: string, kind?: QuotaKind): Promise<Caller> {
-  if (!gate) throw new HttpError(503, 'auth_unavailable', 'Server sign-in checks are not configured.', { missing: ['SUPABASE_URL', 'SUPABASE_PUBLISHABLE_KEY'] });
+/** Authenticate and authorise (super_admin). Runs on every privileged request. */
+export async function requireSuperAdmin(gate: Gate | null, token: string): Promise<Caller> {
+  if (!gate) throw new HttpError(503, 'auth_unavailable', 'The Agent Console is not available on this deployment.'); // no config names before authentication
   const userId = await gate.userIdFor(token);
   if (!userId) throw new HttpError(401, 'unauthenticated', 'Your session is not valid. Sign in again.');
   if (!(await gate.isSuperAdmin(token))) throw new HttpError(403, 'forbidden', 'Super admin only.');
-  if (kind) await chargeQuota(gate, token, kind);
   return { userId, token };
 }
 

@@ -5,8 +5,8 @@ export const LIMITS = {
   chatMessageChars: 2_000,
   chatTotalChars: 10_000,
   instructionChars: 500,
-  chatMaxTokens: 1_024,
-  proposeMaxTokens: 600,
+  chatMaxTokens: 2_048, // includes thinking tokens (always on for 5.5 models)
+  proposeMaxTokens: 2_000, // includes thinking; the JSON itself is ~120 tokens
   knowledgeChars: 12_000,
   anthropicTimeoutMs: 22_000,
   githubTimeoutMs: 8_000,

@@ -30,3 +30,16 @@
 .scope-grid { display: grid; gap: var(--space-4); }
 @media (min-width: 40rem) { .scope-grid { grid-template-columns: 1fr 1fr; } }
 .scope-grid h3 { margin: 0; font-size: 1rem; }
+
+/* Agent Console (Sable) */
+.console-chat { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
+.console-chat__turn { padding: var(--space-2) var(--space-3); border-radius: 8px; background: var(--color-cream-deep); }
+.console-chat__turn--user { background: var(--color-white); border: 1px solid var(--color-cream-deep); }
+.console-chat__text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.console-diff { margin: 0; padding: var(--space-3); background: var(--color-white); border: 1px solid var(--color-cream-deep); border-radius: 8px; overflow-x: auto; font-size: 0.875rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+.console-diff__line { display: block; }
+.console-diff__line--add { background: #e3f0e1; color: #1d4a1a; }
+.console-diff__line--del { background: #f6dede; color: #6b1515; text-decoration: line-through; }
+.console-check { display: flex; gap: var(--space-2); align-items: flex-start; min-height: 44px; }
+.console-check input { width: 1.25rem; height: 1.25rem; margin-top: 0.1rem; }
+.btn[aria-pressed='true'] { background: var(--color-espresso); color: var(--color-cream); border-color: var(--color-espresso); }

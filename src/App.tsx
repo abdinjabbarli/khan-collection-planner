@@ -3,11 +3,17 @@ import { CollectionsPanel } from './components/CollectionsPanel';
 import { ColourStudio } from './components/ColourStudio';
 import { DataPanel } from './components/DataPanel';
 import { ProductsOverview } from './components/ProductsOverview';
-import { PRIVACY_PATH } from './components/PrivacyPage';
 import { DataScopeNotice } from './components/DataScopeNotice';
 import { ProfileSection } from './components/ProfileSection';
 import { StorageNotice } from './components/StorageNotice';
 import { useStore } from './components/useStore';
+import welcome from './content/welcome.json';
+import { validateWelcome } from './content/welcomeSchema';
+import { SiteFooter } from './pages/PageShell';
+
+// Editable through the Agent Console (super admin, approval required). Rendered as plain text only.
+const checkedWelcome = validateWelcome(welcome);
+const WELCOME = checkedWelcome.ok ? checkedWelcome.value : { headline: 'Welcome', message: '' };
 
 export default function App() {
   const { store, data, persistence } = useStore();
@@ -20,12 +26,13 @@ export default function App() {
       <StorageNotice status={persistence} />
       <main id="main-content" tabIndex={-1} className="container stack">
         <section className="stack" aria-labelledby="welcome-title">
-          <h2 id="welcome-title">Welcome</h2>
+          <h2 id="welcome-title">{WELCOME.headline}</h2>
+          {WELCOME.message && <p className="welcome-message">{WELCOME.message}</p>}
           <p>
             Group your product ideas into collections. Add products with a name, type, colour and design notes,
             move them between collections, and change their status (Idea, Design, Sample, Ready) with a quick
             selector. Filter all your products by collection, type and status from the overview. Use the Colour Studio to generate a five-colour palette from a seed colour and save it to a collection. Optional, clearly labelled demo data can be added or removed at any time. Your planner data stays in this
-            browser only. Signing in with Google is optional and only adds a cloud-saved profile.
+            browser only. Signing in (Google or email) is optional and only adds a cloud-saved profile.
           </p>
         </section>
         <ProfileSection />
@@ -35,12 +42,7 @@ export default function App() {
         {data.onboarded && <ProductsOverview store={store} data={data} />}
         <DataPanel store={store} data={data} />
       </main>
-      <footer className="app-footer container">
-        <p>
-          KHAN Collection Planner. A personal planning tool. Planner data stays in this browser; sign-in is optional.{' '}
-          <a href={PRIVACY_PATH}>Privacy</a>
-        </p>
-      </footer>
+      <SiteFooter />
     </>
   );
 }

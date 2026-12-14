@@ -1,0 +1,16 @@
+{
+  "id": "/",
+  "name": "KHAN Collection Planner",
+  "short_name": "KHAN",
+  "description": "Plan clothing collections and track product ideas from idea to ready.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "theme_color": "#6d1a2c",
+  "background_color": "#f6f0e4",
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

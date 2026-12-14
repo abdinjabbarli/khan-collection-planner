@@ -30,8 +30,11 @@ const FORBIDDEN = new RegExp(
     '[\\u0000-\\u001f\\u007f\\u2028\\u2029]', // control and line-separator characters
     '(?:javascript|data|vbscript):', // script-ish URL schemes
     'https?://', // links
+    '\\bwww\\.', // bare web addresses
+    '\\b[a-z0-9-]+\\.(?:com|net|org|io|dev|app|co|xyz|ru|cn|info|biz|me|link|click|site|online)\\b', // domain-like tokens
+    '[\\p{Cf}\\u00ad]', // invisible format characters (bidi overrides, zero-width), soft hyphen
   ].join('|'),
-  'i',
+  'iu',
 );
 
 export type WelcomeValidation = { ok: true; value: WelcomeContent } | { ok: false; error: string };
@@ -45,7 +48,7 @@ export function validateWelcome(input: unknown): WelcomeValidation {
   for (const key of WELCOME_KEYS) {
     const raw = (input as Record<string, unknown>)[key];
     if (typeof raw !== 'string') return { ok: false, error: `"${key}" must be a string.` };
-    const value = raw.trim().replace(/ {2,}/g, ' ');
+    const value = raw.normalize('NFC').trim().replace(/ {2,}/g, ' ');
     if (!value) return { ok: false, error: `"${key}" must not be empty.` };
     if (value.length > WELCOME_LIMITS[key]) return { ok: false, error: `"${key}" is longer than ${WELCOME_LIMITS[key]} characters.` };
     if (FORBIDDEN.test(value)) return { ok: false, error: `"${key}" must be plain text (no markup, links or control characters).` };
