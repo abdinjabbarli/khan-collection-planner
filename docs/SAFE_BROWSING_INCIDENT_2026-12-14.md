@@ -157,6 +157,7 @@ Sources fetched 2026-12-14: support.google.com/webmasters/answer/9044101 (Securi
 | 2026-12-14 | Netlify > Developer settings > Snippet injection | no configured snippets (only "Add snippet") | owner |
 | 2026-12-14 | After PR #11 deployed: Chrome warning | **still shown** | owner |
 | 2026-12-14 | Search Console review | **submission unconfirmed**: the owner entered the review text; whether submission succeeded is not established ("Request review" still shown) | owner |
+| 2026-12-14 | Original production site in other browsers | opens in desktop Firefox (protection enabled) and in Chrome and Safari on the owner's phone; **desktop Chrome still warns** | owner |
 
 Deploy record (Netlify API, read by Claude): PR #11 merged as `3eef8dc` (contains `1151e0d` and `54cc9e8`); production
 deploy `6b205422f05506a4b76ef54b`, published 2026-12-14 20:40 UTC; 2 redirect rules, 4 header rules, 4 functions, no
