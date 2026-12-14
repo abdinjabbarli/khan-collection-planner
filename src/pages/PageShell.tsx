@@ -6,7 +6,9 @@ export function SiteFooter() {
   return (
     <footer className="app-footer container">
       <p>
-        KHAN Collection Planner. Planner data stays in this browser; sign-in is optional.{' '}
+        KHAN Collection Planner is a student final project for planning collections for KHAN, a streetwear brand
+        concept. It is not affiliated with Khan Academy or any other organisation named Khan. Planner data stays in this
+        browser; sign-in is optional.{' '}
         <a href={ROUTES.howItWorks}>How it works</a> · <a href={ROUTES.resources}>Resources</a> ·{' '}
         <a href={ROUTES.privacy}>Privacy</a>
       </p>
@@ -18,7 +20,7 @@ export function SiteFooter() {
 export function PageShell({ title, children }: { title: string; children: ReactNode }) {
   useEffect(() => {
     const previous = document.title;
-    document.title = `${title} | KHAN Collection Planner`;
+    document.title = title.includes('KHAN Collection Planner') ? title : `${title} | KHAN Collection Planner`;
     return () => {
       document.title = previous;
     };

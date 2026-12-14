@@ -7,7 +7,11 @@ import { PageShell } from './PageShell';
 import { CredentialNotice } from './CredentialNotice';
 
 type Mode = 'signIn' | 'signUp' | 'forgot';
-const TITLES: Record<Mode, string> = { signIn: 'Sign in to KHAN with email', signUp: 'Create a KHAN account', forgot: 'Reset your KHAN password' };
+const TITLES: Record<Mode, string> = {
+  signIn: 'Sign in to KHAN Collection Planner',
+  signUp: 'Create a KHAN Collection Planner account',
+  forgot: 'Reset your KHAN Collection Planner password',
+};
 
 export function AccountPage() {
   const auth = useAuth();
@@ -67,8 +71,13 @@ export function AccountPage() {
   return (
     <PageShell title={TITLES[mode]}>
       <p>
-        Accounts are optional. They add a cloud-saved profile; your planner data still stays in this browser. You can also{' '}
-        <button type="button" className="link-button" onClick={auth.signInWithGoogle}>continue with Google</button>.
+        Accounts are optional. They add a cloud-saved profile; your planner data still stays in this browser.
+      </p>
+      <p>
+        This form is for a KHAN Collection Planner account with its own password. It is <strong>not</strong> a Google
+        sign-in: never enter your Google password here. To use your Google account instead,{' '}
+        <button type="button" className="link-button" onClick={auth.signInWithGoogle}>continue with Google</button>, which
+        opens Google&rsquo;s own sign-in page.
       </p>
       <nav aria-label="Account options" className="collection-detail__actions">
         <button type="button" className="btn" aria-pressed={mode === 'signIn'} onClick={() => switchMode('signIn')}>Sign in</button>
@@ -83,11 +92,11 @@ export function AccountPage() {
         </div>
         {mode !== 'forgot' && (
           <div className="field">
-            <label className="field__label" htmlFor="account-password">Password</label>
+            <label className="field__label" htmlFor="account-password">KHAN Collection Planner password</label>
             <input id="account-password" className="field__control" type="password" required minLength={mode === 'signUp' ? PASSWORD_MIN : 1}
               maxLength={72} autoComplete={mode === 'signUp' ? 'new-password' : 'current-password'} aria-describedby={mode === 'signUp' ? 'account-password-hint' : undefined}
               value={password} onChange={(e) => setPassword(e.target.value)} />
-            {mode === 'signUp' && <p id="account-password-hint" className="field__hint">At least {PASSWORD_MIN} characters.</p>}
+            {mode === 'signUp' && <p id="account-password-hint" className="field__hint">At least {PASSWORD_MIN} characters. Choose a new password; do not reuse your Google or email password.</p>}
           </div>
         )}
         <CredentialNotice />

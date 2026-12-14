@@ -1,13 +1,78 @@
 # Release blocker: Chrome "Dangerous site" warning — investigation, 2026-12-14
 
-Status: **open.** The cause is not confirmed. Nothing here claims the site is clean or the warning is a false positive.
-Feature work is paused until the Search Console Security Issues report has been read and dealt with.
+Status: **open.** Google's classification is confirmed (below); the specific trigger is not. Nothing here claims the
+site is clean or that Google's detection was a false positive. Feature work stays paused until the review is resolved.
 
 Written by Claude Code in this session from the repository, a local build of the deployed commit and Netlify's deploy
 record. This session's network cannot reach `timely-sunflower-ea28d3.netlify.app`, so **no response from the live site
 was inspected**; the owner reported the warning.
 
-## What was examined
+## Update — Search Console result (reported by the owner, 2026-12-14)
+
+- Ownership of the URL-prefix property `https://timely-sunflower-ea28d3.netlify.app/` verified with the HTML meta tag
+  (commit `b3e64b9`, merged in `73efd9a`).
+- Security issues report: **Deceptive pages**, sample URLs **N/A**. Google's help says a missing sample list "does not
+  mean that no pages are affected", so every public route was reviewed.
+- Production deploy now `6b20525011181870071f21f8` from `73efd9a` (Netlify API): same file set as the branch, 2 redirect
+  rules, 4 header rules, 4 functions, no edge functions, no build plugins, Forms off, secret scan 0 matches. Netlify
+  reports non-production deploys require team SSO login.
+
+"Deceptive pages" is Google's social-engineering category (content that tricks visitors into revealing confidential
+information or impersonates someone). With no malware, injected script or redirect found, the most plausible remaining
+explanation is how the new sign-in pages read to a visitor (H1), possibly combined with H5 below. This is still a
+hypothesis.
+
+### Route review of `73efd9a` (source + local production build in Chromium, 2026-12-14)
+
+| Route | Password field | Redirect | Requests | Notes |
+|---|---|---|---|---|
+| `/` | none | none | own origin only | header "Continue with Google" button (real Supabase → Google OAuth) |
+| `/account` | 1 (+ email) | none | own origin until submit; submit only to the Supabase project | see findings 3–4 |
+| `/reset-password` | none unless opened from a valid reset link (then new + confirm) | none | own origin | with no link: explains and points to `/account` |
+| `/privacy`, `/how-it-works`, `/resources` | none | none | own origin | Resources has plain links to official docs |
+| `/console` | none | none | own origin | signed-out: sign-in gate only |
+| unknown paths | none | none | own origin | SPA shows the planner home (200) |
+
+No route starts a download (none observed; no `download` attribute, blob URL or attachment response in the code), and
+no page navigates to another site except the user-initiated Google sign-in.
+
+### Further findings from the route review (confirmed in the code)
+
+3. **Google-password ambiguity on `/account`** (deployed in `73efd9a`): the "continue with Google" link sat directly above
+   fields labelled only "Email" and "Password". A visitor could read the form as a Google sign-in.
+4. **Short brand in sign-in headings** (deployed in `73efd9a`, introduced by the first fix): "Sign in to KHAN" on a
+   free-hosting subdomain does not say what KHAN is, and can be confused with other well-known organisations named Khan.
+   Nothing on the site stated what the project is.
+
+### Hypothesis added
+
+- **H5:** the name "KHAN" on a login page on `*.netlify.app` resembles a well-known brand (for example Khan Academy)
+  closely enough for automated impersonation detection. Not confirmed; Google gave no sample URL.
+
+### Second fix (this branch, not yet deployed)
+
+- Headings and tab titles use the full name: "Sign in to KHAN Collection Planner", "Create a KHAN Collection Planner
+  account", "Reset your KHAN Collection Planner password", "Set a new KHAN Collection Planner password".
+- `/account` says the form is for a KHAN Collection Planner account, is **not** a Google sign-in, and that a Google
+  password must never be entered there; "continue with Google" is described as opening Google's own page. The password
+  label reads "KHAN Collection Planner password"; sign-up and reset hints say not to reuse a Google or email password.
+- Every page footer states: "KHAN Collection Planner is a student final project for planning collections for KHAN, a
+  streetwear brand concept. It is not affiliated with Khan Academy or any other organisation named Khan."
+- No rename, no domain move, nothing hidden from crawlers, no change to the real Google OAuth button.
+
+### Checks that need the owner's Netlify dashboard (not visible to this session)
+
+1. Project configuration > Build & deploy > Post processing > **Snippet injection**: must be empty. If anything is
+   there, remove it and record what it was. This is the one way content could reach production pages without git.
+2. Deploys: older **production deploy permalinks** (`<deploy-id>--timely-sunflower-ea28d3.netlify.app`) stay reachable and
+   serve the earlier sign-in pages. Check whether they are publicly reachable; consider deleting old deploys after the
+   fix is live.
+3. Team > Members and the team **audit log**: no unknown members or changes today.
+4. Domain management: no unexpected custom domain or domain alias.
+5. Build & deploy > Deploy notifications / build hooks: none you did not create.
+6. Edge functions / Forms / Identity: confirm none enabled (the API shows none in the deploy).
+
+## What was examined (first pass)
 
 | Area | Method | Result |
 |---|---|---|
@@ -82,6 +147,29 @@ Sources fetched 2026-12-14: support.google.com/webmasters/answer/9044101 (Securi
    commit and deploy ids) and the evidence. Do not resubmit while a review is pending; Google warns that a request for
    an unfixed site lengthens later reviews. Reviews can take days to weeks.
 6. Record the outcome here, with dates.
+
+## Draft security-review request (owner submits after the second fix is deployed and the dashboard checks are done)
+
+> Site: https://timely-sunflower-ea28d3.netlify.app/ — reported issue: Deceptive pages (no sample URLs).
+>
+> This is KHAN Collection Planner, a student final project for planning clothing collections. It has optional accounts
+> (Google sign-in through Supabase, or an email/password account held by Supabase) and stores planner data in the
+> browser.
+>
+> What we reviewed: the source and production build of every public route (/, /account, /reset-password, /privacy,
+> /how-it-works, /resources, /console), the git history, dependencies, service worker, redirect and header rules, and
+> the Netlify deploy record. We found no injected or third-party scripts, no off-site redirects, no downloads, and no
+> form that sends credentials anywhere except our own Supabase project (enforced by our Content-Security-Policy).
+> [Owner: add "Netlify snippet injection was empty" only after checking it.]
+>
+> What we changed, because our sign-in pages could have been read as a Google or third-party login:
+> - Sign-in, sign-up and password-reset pages now carry the full product name.
+> - The email/password form states that it is not a Google sign-in and must never receive a Google password. It names
+>   the exact host that receives credentials.
+> - Every page says what the project is and that it is not affiliated with any other organisation named Khan.
+>
+> Deployed in commit [SHA], Netlify deploy [ID], on [date]. We could not reproduce the warning's cause from the sample
+> list because none was provided. If specific pages are still a concern, we would appreciate example URLs.
 
 ## Limits of this investigation
 
