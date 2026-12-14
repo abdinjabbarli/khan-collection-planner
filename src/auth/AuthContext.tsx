@@ -72,11 +72,14 @@ export function AuthProvider({ children, client = supabase }: { children: ReactN
   const [profileStatus, setProfileStatus] = useState<ProfileStatus>('idle');
   const [profileError, setProfileError] = useState<string | null>(null);
   const [profileTick, setProfileTick] = useState(0);
-  const [recovery, setRecovery] = useState(false);
+  // Recovery = the user arrived from a password-reset link in this page load (event or URL + stored verifier).
+  const [recovery, setRecovery] = useState(callbackContext.recoveryLanding);
   const [isSuperAdmin, setIsSuperAdmin] = useState(false);
   const userId = user?.id ?? null;
   const userRef = useRef<AuthUser | null>(null);
+  const recoveryRef = useRef(false);
   userRef.current = user;
+  recoveryRef.current = recovery;
 
   // Restore the session on load / after the OAuth redirect, then follow auth changes.
   useEffect(() => {
@@ -223,6 +226,9 @@ export function AuthProvider({ children, client = supabase }: { children: ReactN
   const updatePassword = useCallback(
     async (password: string): Promise<EmailResult> => {
       if (!client) return { ok: false, message: 'Not available on this deployment.' };
+      // Security review 2026-12-14: only a fresh recovery link may set a password here, so a hijacked
+      // session cannot silently add or change a password. Signed-in users change it via a reset email.
+      if (!recoveryRef.current) return { ok: false, message: 'For your security, use the reset link we email you to change your password.' };
       if (password.length < PASSWORD_MIN) return { ok: false, message: `Use at least ${PASSWORD_MIN} characters for your password.` };
       const { error: err } = await client.auth.updateUser({ password });
       if (err) return { ok: false, message: emailErrorMessage(err) };

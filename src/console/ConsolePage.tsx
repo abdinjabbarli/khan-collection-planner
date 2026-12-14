@@ -256,8 +256,8 @@ function ProposalPanel(props: { agentId: string; agentName: string; api: Api; ma
         )}
         {commit && (
           <p role="status">
-            Committed <code>{commit.commitSha.slice(0, 7)}</code> to {commit.branch}.{' '}
-            {commit.commitUrl && <a href={commit.commitUrl} target="_blank" rel="noopener noreferrer">View the commit on GitHub</a>}. The live site updates
+            {commit.commitSha ? <>Committed <code>{commit.commitSha.slice(0, 7)}</code> to {commit.branch}.</> : <>The change was committed to {commit.branch} (confirmed by re-reading the file).</>}{' '}
+            {commit.commitUrl.startsWith('https://github.com/') && <a href={commit.commitUrl} target="_blank" rel="noopener noreferrer">View the commit on GitHub</a>} The live site updates
             after Netlify finishes the next deploy.
           </p>
         )}

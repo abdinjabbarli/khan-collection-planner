@@ -8,14 +8,18 @@ only with evidence you observed (commit SHA, URL, screenshot, timestamp). Do not
 | Check | Result | Evidence type |
 |---|---|---|
 | `npm run typecheck` (app + functions) | pass | local |
-| `npm test` | 12 files, 180 tests pass (134 pre-existing + 46 new) | local; Console tests use **fakes** |
+| `npm test` | 12 files, 182 tests pass (134 pre-existing + 48 new) | local; Console tests use **fakes** |
 | `npm run build` (includes `agents:check`) | pass | local |
-| Migration `20261214000000_super_admin_and_agent_quota.sql` | applied twice to local PostgreSQL 16 with a stubbed `auth` schema: existing rows kept (role `user`); API-role self-promotion and role insert denied; profile edits still work; `is_super_admin()` false→true only after SQL-Editor promotion; `consume_agent_quota` refuses non-admins and anon, allows 6 proposals then refuses the 7th | local DB, not Supabase |
+| Migration `20261214000000_super_admin_and_agent_quota.sql` | applied twice to local PostgreSQL 16 with a stubbed `auth` schema: existing rows kept (role `user`); API-role self-promotion and role insert denied; profile edits still work; `is_super_admin()` false→true only after SQL-Editor promotion; `consume_agent_quota` refuses non-admins and anon, allows 6 proposals then refuses the 7th. Re-tested after the pre-merge review with the functions as SECURITY INVOKER: applied the earlier version, then the current one twice (data and the promoted role kept); `authenticated` has no BYPASSRLS and still gets correct results; users cannot insert others' rows, update timestamps or delete recent rows; old rows are removed on the next admin request | local DB, not Supabase |
 | Console handler rules | 401/403 on all four endpoints, 503 when unconfigured, schema rejection, user binding, replay, concurrent approval, expiry, stale sha, role revoked at approval, target change, tampered record, delimiter escaping | unit tests with fakes |
 | Production build in Chromium (`vite preview`) | all 7 routes render; SW installs and controls; caches contain only `/offline.html`, icons and hashed `/assets/*`; after a function call with `Authorization` and a `/?code=` navigation **no** private entry was cached; offline navigation shows "You are offline"; no console errors | local browser |
 | Account page with public Supabase config | sign-in / create / forgot forms render; header shows Google + "Use email instead" | local browser (no network to Supabase) |
 
+| Pre-merge reviews (Rafe: security, Tess: QA), run as the project's own agents | no blockers; findings resolved as listed in `architecture-discussions.md` | static review + local browser |
+
 ## Not verified yet (needs external setup and the live site)
+
+- Password change restricted to recovery links: implemented, no automated test (needs a recovery session).
 
 - Supabase migration on the real project, super_admin promotion, and `/console` loading for that account.
 - Email sign-up / confirmation / sign-in / recovery email delivery (depends on SMTP — see `FINAL_SETUP.md` §2).

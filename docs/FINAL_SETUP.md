@@ -19,6 +19,14 @@ claim any step is complete. Never paste a key or token into chat, an issue, or a
    select id, role from public.profiles where role = 'super_admin';  -- expect one row
    ```
 
+If you ran an earlier version of this migration today, run the current file again: it is idempotent and switches
+`is_super_admin()` and `consume_agent_quota()` to SECURITY INVOKER with row-level policies, so they no longer depend on
+the function owner bypassing RLS. Then check, signed in as the admin in the app or via the SQL below:
+
+```sql
+select proname, prosecdef from pg_proc where proname in ('is_super_admin', 'consume_agent_quota'); -- prosecdef = false
+```
+
 The account must have signed in at least once (so it has a `profiles` row).
 `role` cannot be changed through the website or API by anyone, including a super_admin.
 
@@ -26,6 +34,12 @@ The account must have signed in at least once (so it has a `profiles` row).
 
 Authentication > Sign In / Providers > **Email**: enabled. Choose whether "Confirm email" is on
 (recommended on; then a new account must click the emailed link before signing in).
+
+Also set (pre-merge security review, 2026-12-14):
+- Authentication > Providers > Email > **Secure password change**: on (password changes need a recent sign-in).
+- **Minimum password length**: 8 (the app checks 8 in the browser; this makes the server enforce it).
+
+The app only lets a password be set from a fresh reset link; a signed-in user who wants to change it is sent a reset email.
 
 Email delivery: Supabase's built-in email service is meant for testing. It only delivers to
 addresses of your Supabase organization's team members and has a very low hourly limit. For real

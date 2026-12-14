@@ -100,9 +100,10 @@ export function PrivacyPage() {
             The Agent Console is available only to the super admin. Messages typed there are sent from our Netlify
             server to Anthropic&rsquo;s API to generate replies, under Anthropic&rsquo;s commercial terms; we do not save
             the chat on our servers. For rate limiting we record the time and type of each Console request against the
-            administrator&rsquo;s account (no message content), and delete these records after two days. Proposed
-            welcome-text changes are kept on Netlify for review, and approved changes are committed to the project&rsquo;s
-            GitHub repository. Ordinary users&rsquo; data is never sent to the Agent Console.
+            administrator&rsquo;s account (no message content); records older than two days are removed the next time the
+            Console is used. Proposed welcome-text changes, with the administrator&rsquo;s account id, are kept in Netlify
+            storage until the site owner removes them, and approved changes are committed to the project&rsquo;s GitHub
+            repository. Ordinary users&rsquo; data is never sent to the Agent Console.
           </p>
         </section>
 

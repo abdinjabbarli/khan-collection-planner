@@ -285,13 +285,14 @@ describe('approve audit trail (from architecture review)', () => {
       throw new (await import('./http')).HttpError(502, 'github_unreachable', 'timeout');
     });
     const res = await handleApprove(req('POST', ADMIN, { proposalId: body.proposalId, confirm: true, proposedHash: body.proposedHash }), deps);
-    expect(res.status).toBe(502);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({ status: 'committed', recovered: true });
     expect(store.dump().get(body.proposalId as string)!.status).toBe('committed');
   });
 });
 
 describe('hardening (from security review)', () => {
-  it.each(['Hi‮there', 'zero​width', 'soft­hyphen', 'visit www.evil', 'go to evil.com now'])('rejects %j', (bad) => {
+  it.each(['Hi\u0085there', 'Hangul\u3164filler', 'Hi‮there', 'zero​width', 'soft­hyphen', 'visit www.evil', 'go to evil.com now'])('rejects %j', (bad) => {
     expect(validateWelcome({ headline: bad, message: 'ok' }).ok).toBe(false);
   });
   it('still accepts ordinary sentences with full stops', () => {

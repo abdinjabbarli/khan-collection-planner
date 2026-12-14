@@ -27,12 +27,12 @@ export const WELCOME_JSON_SCHEMA = {
 const FORBIDDEN = new RegExp(
   [
     '[<>{}`\\\\]', // markup / template / escape characters
-    '[\\u0000-\\u001f\\u007f\\u2028\\u2029]', // control and line-separator characters
+    '[\\p{Cc}\\u2028\\u2029]', // control (C0 and C1) and line-separator characters
     '(?:javascript|data|vbscript):', // script-ish URL schemes
     'https?://', // links
     '\\bwww\\.', // bare web addresses
     '\\b[a-z0-9-]+\\.(?:com|net|org|io|dev|app|co|xyz|ru|cn|info|biz|me|link|click|site|online)\\b', // domain-like tokens
-    '[\\p{Cf}\\u00ad]', // invisible format characters (bidi overrides, zero-width), soft hyphen
+    '[\\p{Cf}\\u00ad\\u115f\\u1160\\u3164\\uffa0]', // invisible format characters, soft hyphen, Hangul fillers
   ].join('|'),
   'iu',
 );

@@ -66,7 +66,8 @@ export function githubRepo(opts: { token: string; repo: string; branch: string; 
       if (!res.ok) throw new HttpError(502, 'github_error', `GitHub returned ${res.status} on commit.`);
       const body = (await readJson(res)) as { commit?: { sha?: unknown; html_url?: unknown } };
       const commitSha = typeof body.commit?.sha === 'string' ? body.commit.sha : '';
-      const commitUrl = typeof body.commit?.html_url === 'string' ? body.commit.html_url : '';
+      const rawUrl = typeof body.commit?.html_url === 'string' ? body.commit.html_url : '';
+      const commitUrl = rawUrl.startsWith('https://github.com/') ? rawUrl : '';
       if (!commitSha) throw new HttpError(502, 'github_error', 'Commit response was incomplete.');
       return { commitSha, commitUrl };
     },

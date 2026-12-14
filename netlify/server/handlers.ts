@@ -272,6 +272,7 @@ export async function handleApprove(req: Request, deps: Deps): Promise<Response>
         if (after && after.text === proposal.proposedText) status = 'committed';
       }
       await store.put({ ...proposal, status }).catch(() => {});
+      if (status === 'committed') return json(200, { status: 'committed', commitSha: '', commitUrl: '', path: WELCOME_CONTENT_PATH, branch, recovered: true });
       throw e;
     }
   } catch (e) {

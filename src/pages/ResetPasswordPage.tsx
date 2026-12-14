@@ -42,9 +42,11 @@ export function ResetPasswordPage() {
     );
   }
 
+  if (!auth.recovery) return <ChangeViaEmail />;
+
   return (
     <PageShell title="Set a new password">
-      {auth.recovery && <p>Your reset link was accepted. Choose a new password for {auth.user?.email}.</p>}
+      <p>Your reset link was accepted. Choose a new password for {auth.user?.email}.</p>
       <form className="card stack" onSubmit={submit}>
         <div className="field">
           <label className="field__label" htmlFor="new-password">New password</label>
@@ -66,6 +68,33 @@ export function ResetPasswordPage() {
           </p>
         )}
       </form>
+    </PageShell>
+  );
+}
+
+/** Signed in without a fresh recovery link: send a reset email instead of changing the password directly. */
+function ChangeViaEmail() {
+  const auth = useAuth();
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState<EmailResult | null>(null);
+  const email = auth.user?.email ?? '';
+  const send = async () => {
+    setBusy(true);
+    setResult(await auth.requestPasswordReset(email));
+    setBusy(false);
+  };
+  return (
+    <PageShell title="Change your password">
+      <p>
+        For your security, passwords are changed through a link sent to your email{email ? ` (${email})` : ''}. Open the link in this
+        browser to choose a new password.
+      </p>
+      <div>
+        <button type="button" className="btn btn--primary" onClick={send} disabled={busy || !email}>
+          {busy ? 'Sending…' : 'Email me a reset link'}
+        </button>
+      </div>
+      {result && <p role={result.ok ? 'status' : 'alert'} className={result.ok ? undefined : 'field__error'}>{result.message}</p>}
     </PageShell>
   );
 }

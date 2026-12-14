@@ -94,3 +94,27 @@ Findings:
 6. [nit] Register from `src/pwa.ts` (her agreed boundary), imported by `main.tsx`, keep `import.meta.env.PROD`, register after `load`.
 
 Agreed: no Workbox, versioned cache name + delete old caches on activate, navigation preload; network-first navigations with `/offline.html` only on network error (4xx/5xx from functions still surface as real errors); no update-prompt UI for now; `offline.html` with no inline script and its wording; offline page rather than caching `index.html` for v1 (stale index could reference uncached hashed assets and touches the auth flow). v2 option: cache `/` only without a query, precache the build's asset list, bump version per build.
+
+## Pre-merge review — 2026-12-14 (later the same day)
+
+Run as the project's own named agents (`security-engineer`, `qa-engineer`), now loaded by Claude Code, against
+`main...e83fd9c`. Both read-only. Summaries below; decisions by the orchestrator.
+
+**Tess (QA):** no blockers. agents:check, typecheck, 180 tests and build pass; all seven routes at 360 and 1280 px:
+one h1, no skipped headings, no unlabelled controls, no horizontal overflow, no console errors, visible focus; planner
+home intact. Nit: one Tab stop lands on `body` on `/account` and `/privacy` (cause not confirmed). Did not exercise the
+service worker or anything live.
+
+**Rafe (security):** no blockers; confirmed fixes #1–#13 above are present in code. New findings and decisions:
+
+| Finding | Decision |
+|---|---|
+| [should] Any signed-in session could set a password without re-authentication (ResetPasswordPage / `updatePassword`) — a hijacked admin session could become a permanent password login | Applied: password can only be set after a recovery link (event or URL + stored `/recovery` verifier); otherwise the page sends a reset email. Setup now requires Supabase "Secure password change" |
+| [should] Privacy text said logs are deleted after two days, but deletion happens on the next request; proposal retention unstated | Applied: wording now matches behaviour |
+| [should] `force row level security` + SECURITY DEFINER could fail if the owner lacks BYPASSRLS | Applied, more strongly: both functions are now SECURITY INVOKER with row-level policies (no reliance on BYPASSRLS; `profiles` also has FORCE RLS). Re-tested locally as non-bypassing roles |
+| [nit] C1 controls and Hangul filler characters passed validation | Applied (`\p{Cc}`, U+115F/1160/3164/FFA0), tests added. Domain-list completeness accepted as a limitation (React escapes output) |
+| [nit] `commitUrl` used as `href` unvalidated | Applied on server and client (`https://github.com/` only) |
+| [nit] Recovered commit still returned an error | Applied: returns 200 `committed` with `recovered: true` |
+| [nit] SW asset cap only enforced on activate | Applied: trimmed after each put |
+| [nit] Password minimum only in browser | Setup: set minimum length 8 in Supabase |
+| Tess's Tab-to-`body` nit | Not changed: expected end of tab order on short pages |

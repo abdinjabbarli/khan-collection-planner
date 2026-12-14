@@ -48,12 +48,14 @@ create trigger profiles_guard_role
   before insert or update on public.profiles
   for each row execute function public.guard_profiles_role();
 
--- 3. Role helper used by the Agent Console functions (reads only the caller's own row).
+-- 3. Role helper used by the Agent Console functions.
+--    SECURITY INVOKER: it runs as the caller and reads only the caller's own row through the
+--    existing profiles_select_own policy, so it does not depend on the owner bypassing RLS.
 create or replace function public.is_super_admin()
 returns boolean
 language sql
 stable
-security definer
+security invoker
 set search_path = ''
 as $$
   select coalesce(
@@ -65,7 +67,7 @@ $$;
 revoke all on function public.is_super_admin() from public, anon;
 grant execute on function public.is_super_admin() to authenticated;
 
--- 4. Server-side request log for Agent Console rate limits -------------------------------------
+-- 4. Server-side request log for Agent Console rate limits (timestamps only, no content) -----
 create table if not exists public.agent_request_log (
   id         bigint generated always as identity primary key,
   user_id    uuid not null references auth.users (id) on delete cascade,
@@ -77,21 +79,41 @@ create index if not exists agent_request_log_user_kind_time
   on public.agent_request_log (user_id, kind, created_at desc);
 
 comment on table public.agent_request_log is
-  'Agent Console request timestamps for rate limiting. No message content is stored. Written only by consume_agent_quota().';
+  'Agent Console request timestamps for rate limiting. No message content. Rows older than 2 days are removed on the next Console request.';
 
 alter table public.agent_request_log enable row level security;
 alter table public.agent_request_log force row level security;
+
+-- A super admin may add and read only their own rows, and delete only their own rows older than
+-- 2 days (those no longer count toward any limit). No update. Adding rows only throttles yourself.
 revoke all on table public.agent_request_log from anon, authenticated;
--- No policies: API clients cannot read or write this table directly.
+grant select, delete on table public.agent_request_log to authenticated;
+grant insert (user_id, kind) on table public.agent_request_log to authenticated;
+
+drop policy if exists "agent_log_select_own" on public.agent_request_log;
+create policy "agent_log_select_own" on public.agent_request_log
+  for select to authenticated
+  using (user_id = (select auth.uid()));
+
+drop policy if exists "agent_log_insert_own_admin" on public.agent_request_log;
+create policy "agent_log_insert_own_admin" on public.agent_request_log
+  for insert to authenticated
+  with check (user_id = (select auth.uid()) and (select public.is_super_admin()));
+
+drop policy if exists "agent_log_delete_own_old" on public.agent_request_log;
+create policy "agent_log_delete_own_old" on public.agent_request_log
+  for delete to authenticated
+  using (user_id = (select auth.uid()) and created_at < now() - interval '2 days');
 
 -- 5. Atomic quota check. Limits are fixed here, not supplied by the caller.
+--    SECURITY INVOKER (runs as the caller under the policies above).
 --    Returns true (allowed, and records the request) or false (limit reached).
 --    Raises 42501 for anyone who is not a super_admin.
 create or replace function public.consume_agent_quota(p_kind text)
 returns boolean
 language plpgsql
 volatile
-security definer
+security invoker
 set search_path = ''
 as $$
 declare
@@ -105,7 +127,7 @@ begin
   if v_uid is null then
     raise exception 'not authenticated' using errcode = '42501';
   end if;
-  if not exists (select 1 from public.profiles p where p.id = v_uid and p.role = 'super_admin') then
+  if not public.is_super_admin() then
     raise exception 'forbidden' using errcode = '42501';
   end if;
 

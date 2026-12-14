@@ -8,20 +8,28 @@ import type { FailureReason } from './callback';
  * What the page looked like when it loaded, captured BEFORE supabase-js starts and rewrites the URL.
  * Contains only booleans and an allow-listed reason, never the code itself.
  */
-function captureCallbackContext(): { urlReason: FailureReason | null; hadCode: boolean; hadVerifier: boolean } {
-  if (typeof window === 'undefined') return { urlReason: null, hadCode: false, hadVerifier: false };
+function captureCallbackContext(): { urlReason: FailureReason | null; hadCode: boolean; hadVerifier: boolean; recoveryLanding: boolean } {
+  if (typeof window === 'undefined') return { urlReason: null, hadCode: false, hadVerifier: false, recoveryLanding: false };
   let hadVerifier = false;
+  let recoveryVerifier = false;
   try {
     for (let i = 0; i < window.localStorage.length; i++) {
-      if (window.localStorage.key(i)?.includes('-code-verifier')) hadVerifier = true;
+      const key = window.localStorage.key(i);
+      if (key?.includes('-code-verifier')) {
+        hadVerifier = true;
+        // supabase-js stores "<verifier>/recovery" when the flow was started by resetPasswordForEmail.
+        if (/\/recovery"?$/.test(window.localStorage.getItem(key) ?? '')) recoveryVerifier = true;
+      }
     }
   } catch {
     /* storage blocked */
   }
+  const hadCode = new URLSearchParams(window.location.search).has('code');
   return {
     urlReason: reasonFromUrl(window.location),
-    hadCode: new URLSearchParams(window.location.search).has('code'),
+    hadCode,
     hadVerifier,
+    recoveryLanding: hadCode && recoveryVerifier && window.location.pathname.replace(/\/+$/, '') === '/reset-password',
   };
 }
 

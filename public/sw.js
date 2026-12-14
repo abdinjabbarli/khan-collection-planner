@@ -67,7 +67,11 @@ self.addEventListener('fetch', (event) => {
         if (hit) return hit;
         const res = await fetch(request);
         const type = res.headers.get('content-type') || '';
-        if (res.ok && res.type === 'basic' && !type.includes('text/html')) await cache.put(request, res.clone());
+        if (res.ok && res.type === 'basic' && !type.includes('text/html')) {
+          await cache.put(request, res.clone());
+          const entries = await cache.keys();
+          await Promise.all(entries.slice(0, Math.max(0, entries.length - MAX_ASSETS)).map((r) => cache.delete(r)));
+        }
         return res;
       })(),
     );
