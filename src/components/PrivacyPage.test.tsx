@@ -27,6 +27,7 @@ describe('privacy page', () => {
     expect(host.textContent).toMatch(/Gmail, Google Drive/);
     expect(host.textContent).toMatch(/Your planner data is not part of the profile/);
     expect(host.textContent).not.toMatch(/analytics|no user accounts|no account/i);
+    expect(host.querySelector('footer')?.textContent).toMatch(/not affiliated with Khan Academy or any other organisation named Khan/);
     act(() => root.unmount());
     host.remove();
   });

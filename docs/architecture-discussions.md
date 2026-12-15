@@ -118,3 +118,22 @@ service worker or anything live.
 | [nit] SW asset cap only enforced on activate | Applied: trimmed after each put |
 | [nit] Password minimum only in browser | Setup: set minimum length 8 in Supabase |
 | Tess's Tab-to-`body` nit | Not changed: expected end of tab order on short pages |
+
+## Retrospective interviews — 2026-12-15
+
+Ines, Kofi, Rafe and Pia were interviewed after the build, run by name as project agents, in parallel and read-only.
+These are retrospective reviews, not pre-build interviews. Full answers: `docs/agent-interviews-2026-12-15.md`.
+Decisions by the orchestrator (main session):
+
+| # | Finding (who) | Decision | Where |
+|---|---|---|---|
+| R1 | The planner's data is local, yet it cannot open offline; cache the public app shell (Pia, Ines, Rafe) | Applied. Navigations stay network-first and are never cached. At install the worker precaches `/` and the build's hashed assets, stamped by the build with a per-build `BUILD_ID`. Offline, only `/`, `/how-it-works`, `/resources` and `/privacy` without a query get the shell; `/account`, `/reset-password`, `/console`, any query (`?code=`) and unknown paths get `/offline.html`. Redirected, `no-store`/`private`, `Set-Cookie` and HTML-as-asset responses are refused. 13 mock tests and a local Chromium check; not yet checked on a phone | `public/sw.js`, `vite.config.ts`, `src/sw.test.ts` |
+| R2 | Clear caches on sign-out once a shell is cached (Rafe) | Not applied: the shell holds only public build files (no profile, token or planner data), and clearing it would remove offline use. Decision #17 stays deferred, with this reason | — |
+| R3 | `Permissions-Policy` missing [should]; `Cross-Origin-Opener-Policy` [nit] (Rafe) | Applied. Sign-in uses full-page redirects, not popups | `netlify.toml` |
+| R4 | HSTS and explicit `no-cache` on `index.html` [nits] (Rafe) | Not changed. Netlify's live headers were not inspected (the site is unreachable from this session); the owner can check them in the browser's Network panel | — |
+| R5 | Netlify function time limit asserted only in prose (Kofi) | Owner action: confirm the synchronous function timeout in the Netlify dashboard | `docs/FINAL_REQUIREMENTS_CHECKLIST.md` |
+| R6 | GitHub token scope and expiry unconfirmed; a 7-day token created 2026-12-14 would expire about 2026-12-21 (Rafe) | Owner action: confirm the repository, the Contents-only permission and the expiry before the presentation | same |
+| R7 | `proposedHash` proves only that the client echoed the server's proposal, not that a person read the diff (Rafe) | Accepted. Damage is bounded by `validateWelcome`, the single path, the quota and the review checkbox | — |
+| R8 | A recovered commit has an empty `commitSha` in the audit record (Ines) | Deferred (audit detail only; fails safe) | — |
+| R9 | Biggest risk is planner data loss: one browser, no export (Ines) | Recorded as a recommendation (export/import JSON). Not built: it would be a new feature | — |
+| R10 | The Colour Studio example suggested a fallback palette; the code does not substitute one (Kofi) | Kept the code. The example now has an accuracy note | `.claude/knowledge/api-integrator/examples/01-*` |

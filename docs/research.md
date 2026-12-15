@@ -1,13 +1,25 @@
 # Research log — official sources (checked 2026-12-14)
 
 Fetched by Otto (agent-builder run) via Firecrawl scrape on 2026-12-14. Only pages actually
-retrieved are listed. Per-agent facts live in `.claude/knowledge/<agent>/notes.md`.
+retrieved are listed. Per-agent facts live in `.claude/knowledge/<agent>/docs/notes.md` (moved there on 2026-12-15).
+
+## Index (added 2026-12-15)
+
+| What | Where |
+|---|---|
+| Official sources per topic (this file) | sections below; each row says what was confirmed and when |
+| Per-agent sourced facts (`[fetched]` / `[not re-fetched today]`) | `.claude/knowledge/<agent>/docs/notes.md` |
+| Worked examples (illustrative or executed) and executed records | `.claude/knowledge/<agent>/examples/` and `README.md` |
+| How the sources shaped the design | `docs/architecture-discussions.md`, `docs/agent-interviews-2026-12-15.md` |
+| Safe Browsing / Search Console sources | `docs/SAFE_BROWSING_INCIDENT_2026-12-14.md` |
+| Supabase email-link behaviour used in the recovery analysis | `docs/VERIFICATION.md` §3 |
 
 ## Anthropic API & Claude Code subagents/skills
 
 | URL | Confirmed | Date |
 |---|---|---|
 | https://code.claude.com/docs/en/sub-agents | Frontmatter `name` + `description` required; `tools`, `model`, `disallowedTools`, `permissionMode`, `maxTurns`, `skills` optional; `model` = `sonnet`/`opus`/`haiku`/`fable`/full ID (e.g. `claude-opus-5-5`)/`inherit`; project scope `.claude/agents/` | 2026-12-14 |
+| https://code.claude.com/docs/en/sub-agents (re-fetched by the main session, not Otto) | `skills` takes a YAML list of skill names; each skill's full content is preloaded into the subagent; skills with `disable-model-invocation: true` cannot be preloaded. Used for the agents' `skills:` lists and the bundle check | 2026-12-15 |
 | https://code.claude.com/docs/en/skills | Project skills at `.claude/skills/<name>/SKILL.md`; frontmatter `name`, `description`, `disable-model-invocation`, `user-invocable`, `allowed-tools`, `metadata`; description+when_to_use truncated at 1,536 chars | 2026-12-14 |
 | https://platform.claude.com/docs/en/about-claude/models/overview | IDs `claude-opus-5-5`, `claude-sonnet-5-5`, `claude-haiku-5-5`, `claude-fable-5-2`; 1M context, 128K max output | 2026-12-14 |
 | https://platform.claude.com/docs/en/build-with-claude/structured-outputs | `output_config.format` with `type: "json_schema"`; schema limitations; refusal / max_tokens can break schema conformance | 2026-12-14 |

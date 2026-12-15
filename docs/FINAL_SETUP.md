@@ -3,6 +3,11 @@
 Status: written 2026-12-14. Each step below is done by a person in a dashboard. This file does not
 claim any step is complete. Never paste a key or token into chat, an issue, or a commit.
 
+Owner's reports so far (recorded 2026-12-14, details in `docs/VERIFICATION.md`): §1 migration run and exactly one
+`super_admin`; §5 all six variables saved; email delivery working through the owner's Gmail SMTP (port 587). Still open:
+email/password sign-in and recovery fail on production (VERIFICATION §3). Whether the §2 "Secure password change" and
+minimum-length settings and the §5 Production-only scoping were applied has not been reported.
+
 ## 1. Supabase SQL (run once, in order)
 
 1. SQL Editor of project `scosqqqfvdyloqlaodpm`: confirm `20261107000000_create_profiles.sql` was

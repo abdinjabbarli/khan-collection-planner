@@ -6,8 +6,9 @@ One record of what has been checked, by whom, and what is still open. Three kind
 reported), and **not yet checked**. Claude Code's network cannot reach the production site, so Claude has observed none of
 the live checks directly.
 
-Production at the time of writing: Netlify deploy `6b205422f05506a4b76ef54b`, built from `main@3eef8dc`
-(Netlify API).
+Production (Netlify API, re-read 2026-12-15): deploy `6b2069b22ab6cf46f99e8927`, built from `main@752aa5d` (the
+second Console commit) and published 2026-12-14 22:12 UTC. It follows `6b205422f05506a4b76ef54b` (`main@3eef8dc`, PR #11),
+which held the sign-in wording fix that `752aa5d` leaves unchanged.
 
 ## Open security incident
 
@@ -25,9 +26,23 @@ enabled) and in Chrome and Safari on the owner's phone, so the checks below were
 | `npm run build` (includes `agents:check`) | pass | local |
 | Migration `20261214000000_super_admin_and_agent_quota.sql` on local PostgreSQL 16 with a stubbed `auth` schema | existing rows kept; API-role self-promotion and role insert denied; profile edits still work; `is_super_admin()` true only after SQL-Editor promotion; `consume_agent_quota` refuses non-admins and anon, allows 6 proposals then refuses the 7th; functions are SECURITY INVOKER and correct for a role without BYPASSRLS; upgrade from the earlier version keeps data and the promoted role | local DB, not Supabase |
 | Console handler rules | 401/403 on all four endpoints, 503 when unconfigured, schema rejection, user binding, replay, concurrent approval, expiry, stale sha, role revoked at approval, target change, tampered record, delimiter escaping | unit tests with fakes |
-| Production build in Chromium (`vite preview`) | all routes render; service worker caches only `/offline.html`, icons and hashed `/assets/*`; nothing private cached after an `Authorization` request or a `/?code=` navigation; offline navigation shows "You are offline" | local browser |
+| Production build in Chromium (`vite preview`), 2026-12-14 | all routes render; service worker caches only `/offline.html`, icons and hashed `/assets/*`; nothing private cached after an `Authorization` request or a `/?code=` navigation; offline navigation shows "You are offline" | local browser |
 | Rebuild of the deployed commit `3eef8dc` | `/account` shows the KHAN Collection Planner headings, the "not a Google sign-in" notice and the credential host; footer has the non-affiliation line; verification meta tag present | local browser, not the live response |
 | Pre-merge reviews (Rafe: security, Tess: QA), run as the project's own agents | no blockers; findings resolved (`architecture-discussions.md`) | static review + local browser |
+
+### Added 2026-12-15 (Claude Code, this branch, not deployed)
+
+| Check | Result | Evidence type |
+|---|---|---|
+| `npm run agents:check` (now also checks skill references, the knowledge layout and example status lines) | 14 agents, bundle up to date | local |
+| `npm run typecheck` | pass | local |
+| `npm test` | 15 files, 200 tests pass (adds 13 service-worker tests and a Privacy footer assertion) | local; Console and service-worker tests use **fakes** |
+| `npm run build` | pass; `dist/sw.js` stamped with a per-build `BUILD_ID` and the build's two asset files | local |
+| Executed knowledge examples (14 commands, one per agent) | each re-run after the final edits; results as recorded in `.claude/knowledge/*/examples/02-*` | local |
+| Routes at 360 and 1280 px in Chromium (`vite preview`) | all 7 routes: one h1, no horizontal overflow, no unlabelled controls, no page errors; non-affiliation footer on every route **after** the Privacy fix (before it, `/privacy` lacked it) | local browser |
+| Offline (Chromium, `vite preview`, `setOffline(true)` after one online visit) | `/`, `/how-it-works`, `/resources`, `/privacy` open from the cached shell, and the planner shows the same data as online; `/account`, `/reset-password`, `/console`, `/?code=abc` and `/unknown` show "You are offline"; Cache Storage holds only the shell, icons, offline page and hashed assets, with no query-string entry | local browser; Supabase not configured in this build, so offline behaviour **with a signed-in session is untested** |
+| Retrospective interviews (Ines, Kofi, Rafe, Pia), run by name, in parallel, read-only | `docs/agent-interviews-2026-12-15.md`; decisions in `docs/architecture-discussions.md` | static review |
+| Netlify deploy record (API) | production deploy `6b2069b22ab6cf46f99e8927` from `752aa5d`; secret scan 171 files, 0 matches | Netlify API |
 
 ## 2. User-performed checks on production (recorded as reported)
 
@@ -64,8 +79,10 @@ What these show, and what they do not:
 - The replay check shows the live approve function refusing a second use of the same request (409) with no second
   commit. Which 409 reason the server gave (already used, stale or target changed) was not read from the response.
 - Planner data lives in that Firefox profile's localStorage, so these checks cover that browser only.
-- The offline check shows the **offline fallback page** only. The planner is not usable offline: the service worker
-  never caches page navigations, so without a connection the app shows "You are offline" instead of the planner.
+- The offline check shows the **offline fallback page** only, which is what production does today: the deployed service
+  worker never caches page navigations, so without a connection the app shows "You are offline" instead of the planner.
+  The branch's offline shell (2026-12-15) changes this for the public pages once deployed; it needs the same iPhone
+  check again, signed in and signed out.
 
 ## 3. Remaining essential checks (not yet reported, in desktop Firefox on production)
 
