@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { COLOR_API_DOCS } from '../domain';
+import { SiteFooter } from '../pages/PageShell';
 
 export const PRIVACY_PATH = '/privacy';
 export const PRIVACY_CONTACT = 'cabbarliabdin@gmail.com';
@@ -110,8 +111,8 @@ export function PrivacyPage() {
         <section className="stack" aria-labelledby="p-offline">
           <h2 id="p-offline">Installing and offline use</h2>
           <p>
-            If your browser supports it, the site registers a service worker that stores the app&rsquo;s static files
-            and an offline page on your device. It does not store your sign-in details, profile, or any Agent Console
+            If your browser supports it, the site registers a service worker that stores the app&rsquo;s public files
+            (so the planner can open offline) and an offline page on your device. It does not store your sign-in details, profile, or any Agent Console
             requests or replies. Clearing this site&rsquo;s data in your browser removes it.
           </p>
         </section>
@@ -186,9 +187,7 @@ export function PrivacyPage() {
           </p>
         </section>
       </main>
-      <footer className="app-footer container">
-        <p>KHAN Collection Planner</p>
-      </footer>
+      <SiteFooter />
     </>
   );
 }

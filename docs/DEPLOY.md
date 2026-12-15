@@ -1,6 +1,11 @@
 # Deploying to Netlify
 
-This guide connects the GitHub repository to Netlify. Nothing is deployed until you complete these steps yourself; no secrets or tokens are needed.
+This guide connects the GitHub repository to Netlify for the base planner. Nothing is deployed until you complete these steps yourself; no secrets or tokens are needed for the base site.
+
+Note (2026-12-15): the site is already connected (project `timely-sunflower-ea28d3`, production branch `main`). The final
+project adds sign-in and the Agent Console, which need Supabase, Anthropic and GitHub settings and six Netlify Functions
+variables: follow [FINAL_SETUP.md](FINAL_SETUP.md) after this guide. The build also runs `agents:check`, so run
+`npm run agents:bundle` after editing `.claude/agents/` or `.claude/knowledge/`.
 
 ## 1. Branch workflow
 
@@ -36,7 +41,9 @@ To check the build locally first: `npm run build`, then `npm run preview`.
 
 ## 4. Later updates
 
-Every merge into `main` triggers a new build and deploy. Pull requests get deploy previews.
+Every merge into `main` triggers a new build and deploy. So does every change approved in the Agent Console, because it
+commits `src/content/welcome.json` to `main`. Pull requests get deploy previews; on this team they require Netlify team
+login (SSO), and the two server secrets should be set for the Production context only (FINAL_SETUP.md §5).
 
 ## 5. Troubleshooting
 

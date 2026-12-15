@@ -66,7 +66,7 @@ export function useAuth(): AuthContextValue {
 export function AuthProvider({ children, client = supabase }: { children: ReactNode; client?: SupabaseClient | null }) {
   const [status, setStatus] = useState<AuthStatus>(client ? 'loading' : 'unconfigured');
   const [user, setUser] = useState<AuthUser | null>(null);
-  const [error, setError] = useState<string | null>(callbackContext.urlReason ? messageForReason(callbackContext.urlReason) : null);
+  const [error, setError] = useState<string | null>(callbackContext.urlReason ? messageForReason(callbackContext.urlReason, callbackContext.flow) : null);
   const [busy, setBusy] = useState<AuthContextValue['busy']>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [profileStatus, setProfileStatus] = useState<ProfileStatus>('idle');
@@ -117,7 +117,7 @@ export function AuthProvider({ children, client = supabase }: { children: ReactN
         const reason: FailureReason | null =
           callbackContext.urlReason ?? reasonFromInit(initError, callbackContext);
         if (reason) {
-          setError(messageForReason(reason));
+          setError(messageForReason(reason, callbackContext.flow));
           console.warn(`[auth] sign-in did not complete (reason: ${reason})`);
         }
       }

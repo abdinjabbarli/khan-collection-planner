@@ -155,12 +155,69 @@ Sources fetched 2026-12-14: support.google.com/webmasters/answer/9044101 (Securi
 | 2026-12-14 | Search Console ownership (URL-prefix, HTML meta tag) | verified | owner |
 | 2026-12-14 | Search Console Security issues | Deceptive pages; sample URLs: N/A | owner |
 | 2026-12-14 | Netlify > Developer settings > Snippet injection | no configured snippets (only "Add snippet") | owner |
+| 2026-12-14 | After PR #11 deployed: Chrome warning | **still shown** | owner |
+| 2026-12-14 | Search Console review | **submission unconfirmed**: the owner entered the review text; whether submission succeeded is not established ("Request review" still shown) | owner |
+| 2026-12-14 | Original production site in other browsers | opens in desktop Firefox (protection enabled) and in Chrome and Safari on the owner's phone; **desktop Chrome still warns** | owner |
 
-Not yet reported: old production deploy permalinks, team members and audit log, domains, build hooks (list above).
+Deploy record (Netlify API, read by Claude): PR #11 merged as `3eef8dc` (contains `1151e0d` and `54cc9e8`); production
+deploy `6b205422f05506a4b76ef54b`, published 2026-12-14 20:40 UTC; 2 redirect rules, 4 header rules, 4 functions, no
+edge functions, no build plugins, secret scan 0 matches. Claude has not loaded the live pages.
+
+**Status: unresolved.** The warning remains until Google reviews the site; review submission is unconfirmed. Do not submit another request.
+
+Deploy record update (Netlify API, read by Claude on 2026-12-15): the published production deploy is now
+`6b2069b22ab6cf46f99e8927`, built from `main@752aa5d` (the second Agent Console commit, which changes only
+`src/content/welcome.json`) and published 2026-12-14 22:12 UTC. Same profile: 2 redirect rules, 4 header rules, 4
+functions, no edge functions, no build plugins, Forms off, secret scan of 171 files with 0 matches; non-production deploys
+still require team SSO. The sign-in wording from `1151e0d` is unchanged in it. `6b205422f05506a4b76ef54b` is now an
+older production deploy: do not delete the published one (`6b2069b22ab6cf46f99e8927`).
+
+### Evidence gathered later on 2026-12-14 (by Claude, without loading the live site)
+
+- **Deployed build, rebuilt locally:** `main@3eef8dc` (the commit Netlify deploy `6b205422f05506a4b76ef54b` was built
+  from), built with the public Supabase settings and opened in Chromium. `/account` shows "Sign in to KHAN Collection
+  Planner", "not a Google sign-in", "never enter your Google password", the label "KHAN Collection Planner password", and
+  the credential host `scosqqqfvdyloqlaodpm.supabase.co`. The footer carries the non-affiliation line, and the homepage
+  has the verification meta tag. This is a local rebuild of the same commit, not the live response.
+- **Review confirmation email:** the Gmail account connected to this session (address omitted from this public repository) has no Search Console email in
+  the last 3 days: no review confirmation and no ownership-verified notice. Google says a confirmation message is sent
+  when a review request is submitted. Either the request was not sent, or Search Console mail goes to another account or
+  has not arrived. **Submission remains unconfirmed.**
+
+Not yet reported, with steps (paths checked against docs.netlify.com on 2026-12-14; record each result here):
+
+1. **Build hooks.** Netlify > project `timely-sunflower-ea28d3` > Project configuration > Developer settings > Continuous
+   deployment > **Build hooks**. Expected: none, or only hooks you created. For any unknown hook, note its name and branch,
+   then delete it. Also check the **Deploys** list: deploys started by a hook show the hook's name in the deploy message.
+2. **Team members and audit log.** Select the team > Team settings > **Members**: only people you expect, with the expected
+   roles. Then Team settings > **Audit log** (Pro and Enterprise plans only): review 2026-12-14 for changes you did not
+   make (settings, members, environment variables, snippets, domains). If the plan does not offer it, record "not
+   available on plan".
+3. **Domains.** Project configuration > **Domain management** > Production domains: expected only
+   `timely-sunflower-ea28d3.netlify.app`, with no custom domain or domain alias you did not add. Also check Branch
+   subdomains, if listed: none expected.
+4. **Old production deploys.** Project > **Deploys**: the earlier production deploys from 2026-12-14 (for example
+   `6b204b812a0dc8ae3cf3eebb` and `6b20525011181870071f21f8`) remain reachable at
+   `<deploy-id>--timely-sunflower-ea28d3.netlify.app` and still serve the older sign-in wording. Open one in a private
+   window to see whether it is public. Deleting a deploy makes its permalink return 404 (do not delete the published
+   one, now `6b2069b22ab6cf46f99e8927`). Netlify deletes deploys automatically after 30 days (90 on paid plans).
+
+Do not submit another review request while these are open; the earlier submission's outcome is unconfirmed.
+
+## Correction, 2026-12-15
+
+A local browser check on 2026-12-15 found that `/privacy` did **not** show the non-affiliation line: the Privacy page
+had its own footer reading only "KHAN Collection Planner". So the statement below that "every page states … that it is
+not affiliated" was **not true of `/privacy`** in deploys `6b205422f05506a4b76ef54b` and `6b2069b22ab6cf46f99e8927`. The
+branch now gives `/privacy` the shared footer (with a test). This is not deployed until the pull request is merged.
+If the review has not been submitted, submit only after that deploy. If it was submitted, do not resubmit while
+it is pending. This correction does not resolve the incident.
 
 ## Security-review request (final text)
 
-Submit only after commit `1151e0d` is merged and its production deploy is live; replace the one bracketed deploy id. The
+Prerequisite met: `1151e0d` is live (first in deploy `6b205422f05506a4b76ef54b` from main@`3eef8dc`; the current production
+deploy `6b2069b22ab6cf46f99e8927` from main@`752aa5d` still contains it). Before submitting, the owner
+should open `/account` on the live site and confirm the new wording is shown. Submit once; do not resubmit while pending. The
 text claims nothing about live pages that was not checked, and does not call the detection a false positive.
 
 > **Issue:** Deceptive pages. **Sample URLs:** none were listed (N/A).
@@ -181,9 +238,11 @@ text claims nothing about live pages that was not checked, and does not call the
 > - The email-and-password form states that it is not a Google sign-in and must never receive a Google password, names
 >   the exact host that receives the credentials, and the "Continue with Google" option is described as opening
 >   Google's own sign-in page.
-> - Every page states what the project is and that it is not affiliated with any other organisation named Khan.
+> - Every page states what the project is and that it is not affiliated with any other organisation named Khan
+>   (the Privacy page since the 2026-12-15 change; check the live page before submitting).
 >
-> These changes are live in commit 1151e0d, Netlify deploy [DEPLOY ID]. If specific pages remain a concern, example URLs
+> These changes are live since commit 1151e0d (merged as 3eef8dc) and remain in the current Netlify production deploy
+> 6b2069b22ab6cf46f99e8927, published 14 December 2026. If specific pages remain a concern, example URLs
 > would help us fix them.
 
 ## Limits of this investigation

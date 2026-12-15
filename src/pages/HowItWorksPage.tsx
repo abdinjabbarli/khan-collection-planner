@@ -23,9 +23,10 @@ export function HowItWorksPage() {
       <section className="stack" aria-labelledby="hiw-offline">
         <h2 id="hiw-offline">Install and offline</h2>
         <p>
-          The app can be installed from the browser menu. A service worker keeps the app's static files and an offline page. It never stores
-          sign-in responses, profiles or Agent Console requests. When you are offline you see the offline page; your planner data is still in the
-          browser when you reconnect.
+          The app can be installed from the browser menu. A service worker keeps the app's public files and an offline page. It never stores
+          sign-in responses, profiles or Agent Console requests. Offline, the planner, How it works, Resources and Privacy still open after
+          one online visit, with your planner data from this browser. Signing in, the Colour Studio and the Agent Console need a connection;
+          the account, password and Console pages show the offline page instead.
         </p>
       </section>
       <section className="stack" aria-labelledby="hiw-agents">

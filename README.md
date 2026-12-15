@@ -104,7 +104,16 @@ The user interface is not covered by automated tests. Use the manual checklist i
 
 ## Deployment
 
-The site is built from the repository by Netlify (`npm run build`, publish `dist`, Node 22; configured in `netlify.toml`). Step-by-step instructions for the GitHub pull request workflow and the first-time Netlify setup are in [docs/DEPLOY.md](docs/DEPLOY.md). Connecting Netlify is something only the repository owner can do.
+Production: https://timely-sunflower-ea28d3.netlify.app/ (Netlify builds `main`: `npm run build`, publish `dist`, Node 22;
+configured in `netlify.toml`).
+
+1. Base site and pull-request workflow: [docs/DEPLOY.md](docs/DEPLOY.md).
+2. Final-project services (Supabase migration and `super_admin`, email auth, Anthropic key, GitHub token, the six
+   Netlify Functions variables): [docs/FINAL_SETUP.md](docs/FINAL_SETUP.md). Every step there is done by the owner in a
+   dashboard; no secret belongs in the repository or in chat.
+3. Before merging: `npm run agents:check`, `npm run typecheck`, `npm test`, `npm run build` (the `verify-khan` skill).
+
+Connecting Netlify, running migrations and setting variables are things only the repository owner can do.
 
 ## Milestones
 
@@ -116,7 +125,7 @@ The site is built from the repository by Netlify (`npm run build`, publish `dist
 
 ## Built with specialist sub-agents
 
-The project was built with Claude Code. The main agent coordinated five specialist agents defined in [`.claude/agents/`](.claude/agents/). They worked on separate sets of files in parallel, and a read-only QA agent reviewed each milestone in a real browser.
+Historical (milestones M0–M4, before the final project): the project was built with Claude Code. The main agent coordinated five specialist agents defined in [`.claude/agents/`](.claude/agents/). They worked on separate sets of files in parallel, and a read-only QA agent reviewed each milestone in a real browser.
 
 - `data-logic`: owns `src/domain` (store, validation, filters, demo data, persistence) and its unit tests.
 - `ui-builder`: owns `src/components` and `src/App.tsx` (screens and behaviour).
@@ -124,15 +133,19 @@ The project was built with Claude Code. The main agent coordinated five speciali
 - `qa-accessibility`: read-only reviewer for acceptance criteria, accessibility, responsiveness and build health; reports findings and does not edit source.
 - `deploy-docs`: owns `netlify.toml`, this README and `docs/`.
 
+For the final project these five were renamed or extended and the roster grew to 14 named agents (2026-12-14); see
+[docs/agent-brains.md](docs/agent-brains.md).
+
 ## Known limitations
 
-- Data lives in a single browser on a single device.
+Planner limits (the final-project limits and open issues are in `docs/VERIFICATION.md`):
+
+- Data lives in a single browser on a single device; signing in does not sync planner data (only the profile is stored in Supabase).
 - No sync, export or import.
-- No authentication or multiple users.
 - `localStorage` has a size limit (typically a few MB); very large amounts of data could fail to save.
 - No undo; deletes and reset are permanent after confirmation.
 - Demo data is in English only.
-- Tested mainly in Chromium; other browsers have not been checked thoroughly.
+- Automated browser checks run in Chromium; the owner's production checks were done in desktop Firefox and on an iPhone.
 
 ## Colour Studio
 
@@ -145,9 +158,15 @@ Colours are digital suggestions, not verified fabric or print matches. See `docs
 ## Final-project additions (2026-12-14)
 
 - Email/password accounts with password recovery, alongside Google sign-in.
-- Installable PWA with an offline fallback page.
+- Installable PWA. After one online visit, the planner and the public pages open offline from a precached build shell (added 2026-12-15, not yet checked on a phone); other pages show an offline page.
 - Super-admin Agent Console (`/console`) on Netlify Functions: chat with the project's agents and approve a single,
   schema-checked change to the welcome text, committed to GitHub.
 - Pages: `/how-it-works`, `/resources`; privacy notice updated.
 - Setup: `docs/FINAL_SETUP.md`. Agents: `docs/agent-brains.md`. Reviews: `docs/architecture-discussions.md`.
-  Evidence: `docs/VERIFICATION.md`.
+  Research index: `docs/research.md`. Evidence: `docs/VERIFICATION.md`.
+- Requirement-by-requirement status with evidence and remaining human actions: [`docs/FINAL_REQUIREMENTS_CHECKLIST.md`](docs/FINAL_REQUIREMENTS_CHECKLIST.md). Specialist interviews: `docs/agent-interviews-2026-12-15.md`.
+
+**Open issues (not resolved):** desktop Chrome shows a Safe Browsing "Dangerous site" warning (Search Console: Deceptive
+pages; review submission unconfirmed; `docs/SAFE_BROWSING_INCIDENT_2026-12-14.md`), and email/password sign-in and
+password recovery fail on production (`docs/VERIFICATION.md` §3). Google sign-in, the planner and the Agent Console were
+checked on production by the owner.
